@@ -1,4 +1,4 @@
-# Fight Gym
+# Měj přehled (mejprehled.cz)
 
 Webová aplikace pro MMA, box, kickbox a BJJ gymy (CZ/SK).
 

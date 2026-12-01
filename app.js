@@ -1,4 +1,4 @@
-/* Fight Gym – webová aplikace (vanilla JS + Supabase). */
+/* Měj přehled – webová aplikace (vanilla JS + Supabase). */
 (() => {
 const C = window.APP_CONFIG;
 const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);

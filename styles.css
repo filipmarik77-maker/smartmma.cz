@@ -15,7 +15,7 @@ a{color:var(--blue)}
 /* LANDING */
 .landing{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;background:#0b0b0c;color:#fff}
 .lhead{text-align:center;padding:calc(env(safe-area-inset-top,0px) + 28px) 16px 18px}
-.brand{font:800 18px "Barlow Condensed",sans-serif;letter-spacing:.06em;color:#9ea3ab}
+.brand{font:800 20px "Barlow Condensed",sans-serif;letter-spacing:.08em;color:#9ea3ab;text-transform:uppercase}
 .lhead h1{font-size:clamp(40px,7vw,84px);font-weight:800;margin-top:6px}
 .corners{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .corner-btn{border:0;cursor:pointer;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:40px 20px;min-height:46vh;position:relative;overflow:hidden;transition:filter .2s,transform .2s;font-family:inherit}

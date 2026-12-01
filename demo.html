@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fight Gym demo</title>
+<title>Měj přehled – demo pro trenéry</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -239,7 +239,7 @@ function renderTop(){
   $('rCoach').className=S.role==='coach'?'on':'';$('rFighter').className=S.role==='fighter'?'on':'';
   if(g){const G=S.gyms[g];$('tlogo').innerHTML=logoHTML(g);$('tlogo').style.background=G.color;$('tname').textContent=G.name;
     $('tsub').innerHTML=S.role==='coach'?`<span class="sub">● Demo účet trenéra</span>`:esc(`Přihlášen jako ${S.fighters[ME_F].name} · ${G.city}`)}
-  else{$('tlogo').textContent='FG';$('tlogo').style.background='#444';$('tname').textContent='Zatím nejste v žádném gymu';$('tsub').textContent=S.fighters[ME_F].name}
+  else{$('tlogo').textContent='MP';$('tlogo').style.background='#444';$('tname').textContent='Zatím nejste v žádném gymu';$('tsub').textContent=S.fighters[ME_F].name}
   const tabs=S.role==='coach'
     ?[['rozvrh','Rozvrh'],['souteze','Soutěže'],['tym',`Tým${pending('g1').length?`<span class="badge">${pending('g1').length}</span>`:''}`],['gym','Můj gym']]
     :[['rozvrh','Rozvrh'],['souteze','Soutěže'],['gymy','Gymy']];
