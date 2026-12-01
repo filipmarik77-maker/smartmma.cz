@@ -6,6 +6,7 @@ Webová aplikace pro MMA, box, kickbox a BJJ gymy (CZ/SK).
 - `demo.html` – demo pro trenéry s ukázkovými daty (ukládá se jen v prohlížeči)
 - `anim.css` – animace a moderní vzhled
 - `logo.svg` – logo SmartMMA.cz
+- `promo.js` – animace s rukavicí a nabídkou pro trenéry
 - `config.js` – adresa Supabase, veřejný klíč a kontaktní e-mail
 - Databáze: Supabase projekt `combat-gym` (tabulky a pravidla soukromí jsou v jeho migracích)
 

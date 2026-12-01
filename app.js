@@ -90,6 +90,7 @@ function renderRegister(asCoach) {
     });
     btn.disabled = false;
     if (error) { err.textContent = czError(error); err.hidden = false; return; }
+    if (asCoach) { try { sessionStorage.setItem('glp-shown', '1'); } catch (e) {} window.showGlovePromo({ kicker: 'Registrace hotová' }); }
     if (!data.session) {
       authShell(`<h1>Zkontroluj e-mail</h1><p>Poslali jsme ti odkaz pro potvrzení účtu. Po kliknutí na odkaz se rovnou přihlásíš.</p><button class="btn" id="back">Zpět na úvod</button>`);
     }
@@ -252,8 +253,8 @@ function renderView() {
 function renderWaiting() {
   return `<div class="card" style="max-width:640px;margin:20px auto;padding:28px">
     <h2>Trenérský přístup zatím není odemčený</h2>
-    <p>Pokud máš zájem o aplikaci pro svůj tým, kontaktuj nás. Pošleme ti cenu a po domluvě ti přístup odemkneme. ${contactLine()} a uveď e-mail svého účtu: <b>${esc(S.profile.email)}</b>.</p>
-    <div class="frow"><a class="btn red" href="demo.html">Vyzkoušet demo</a><button class="btn ghost" id="asFighter">Zatím pokračovat jako zápasník</button></div></div>`;
+    <p>Pokud máš zájem o vlastní gym v aplikaci, kontaktuj nás${C.CONTACT_EMAIL ? ` na <a href="mailto:${esc(C.CONTACT_EMAIL)}">${esc(C.CONTACT_EMAIL)}</a>` : ''}${C.CONTACT_PHONE ? ` nebo na čísle <b>${esc(C.CONTACT_PHONE)}</b>` : ''}. ${C.PRICE ? `Cena je <b>${esc(C.PRICE)}</b>. ` : ''}Uveď e-mail svého účtu: <b>${esc(S.profile.email)}</b>, po domluvě ti přístup odemkneme.</p>
+    <div class="frow"><button class="btn red" id="showPromo">Kontakt a cena</button><a class="btn ghost" href="demo.html">Zpět do dema</a><button class="btn ghost" id="asFighter">Zatím pokračovat jako zápasník</button></div></div>`;
 }
 function renderCreateGym() {
   return `<div style="max-width:720px;margin:10px auto"><h2>Vytvoř svůj gym</h2>
@@ -425,6 +426,8 @@ const show = id => { const f = $(id); if (f) { f.hidden = false; f.querySelector
 
 function bindView() {
   const G = () => S.gymId;
+  $('showPromo') && ($('showPromo').onclick = () => window.showGlovePromo({ kicker: 'Trenérský přístup' }));
+  if ($('showPromo')) { let seen = false; try { seen = sessionStorage.getItem('glp-shown') === '1'; sessionStorage.setItem('glp-shown', '1'); } catch (e) {} if (!seen) window.showGlovePromo({ kicker: 'Vítej, trenére' }); }
   $('asFighter') && ($('asFighter').onclick = () => { S.fighterAnyway = true; S.tab = 'gymy'; renderApp(); });
   document.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => $(b.dataset.hide).hidden = true);
   document.querySelectorAll('[data-week]').forEach(b => b.onclick = act(async () => { S.week = +b.dataset.week; await refresh(); }));
