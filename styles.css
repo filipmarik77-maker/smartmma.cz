@@ -15,7 +15,14 @@ a{color:var(--blue)}
 /* LANDING */
 .landing{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;background:#0b0b0c;color:#fff}
 .lhead{text-align:center;padding:calc(env(safe-area-inset-top,0px) + 28px) 16px 18px}
-.brand{font:800 20px "Barlow Condensed",sans-serif;letter-spacing:.08em;color:#9ea3ab;text-transform:uppercase}
+.brand{display:flex;justify-content:center}
+.wordmark{display:inline-flex;align-items:center;gap:12px;font:800 clamp(30px,4vw,40px)/1 "Barlow Condensed",sans-serif;letter-spacing:-.01em;color:#fff}
+.wordmark .mark{width:1.4em;height:1.4em;flex:none}
+.wordmark b{color:var(--red);font-weight:800}
+.wordmark i{font-style:normal;color:#9ea3ab;font-weight:700}
+.authbrand{display:flex;justify-content:center;margin-bottom:16px}
+.authbrand .wordmark{color:var(--ink);font-size:30px}
+.logo .mark{width:100%;height:100%}
 .lhead h1{font-size:clamp(40px,7vw,84px);font-weight:800;margin-top:6px}
 .corners{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .corner-btn{border:0;cursor:pointer;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:40px 20px;min-height:46vh;position:relative;overflow:hidden;transition:filter .2s,transform .2s;font-family:inherit}

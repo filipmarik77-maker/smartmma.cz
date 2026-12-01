@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SmartMMA.cz">
+  <!-- octagon cage -->
+  <path fill="#d7261e" d="M20.4 2h23.2L62 20.4v23.2L43.6 62H20.4L2 43.6V20.4z"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2" d="M22.5 7.5h19l14 14v19l-14 14h-19l-14-14v-19z"/>
+  <!-- rising stats bars -->
+  <rect x="17" y="36" width="8" height="12" rx="1.5" fill="#fff"/>
+  <rect x="28" y="28" width="8" height="20" rx="1.5" fill="#fff"/>
+  <rect x="39" y="22" width="8" height="26" rx="1.5" fill="#fff"/>
+  <path fill="#fff" d="M43 10l7 9h-14z"/>
+</svg>

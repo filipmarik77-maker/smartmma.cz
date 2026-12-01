@@ -1,9 +1,11 @@
-# Smart MMA (smartmma.cz)
+# SmartMMA.cz
 
 Webová aplikace pro MMA, box, kickbox a BJJ gymy (CZ/SK).
 
 - `index.html` + `app.js` – skutečná aplikace (úvodní volba role, registrace, přihlášení, trenér a zápasník)
 - `demo.html` – demo pro trenéry s ukázkovými daty (ukládá se jen v prohlížeči)
+- `anim.css` – animace a moderní vzhled
+- `logo.svg` – logo SmartMMA.cz
 - `config.js` – adresa Supabase, veřejný klíč a kontaktní e-mail
 - Databáze: Supabase projekt `combat-gym` (tabulky a pravidla soukromí jsou v jeho migracích)
 

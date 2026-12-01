@@ -1,8 +1,10 @@
-/* Smart MMA – webová aplikace (vanilla JS + Supabase). */
+/* SmartMMA.cz – webová aplikace (vanilla JS + Supabase). */
 (() => {
 const C = window.APP_CONFIG;
 const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
 const root = document.getElementById('root');
+const MARK = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path fill="#d7261e" d="M20.4 2h23.2L62 20.4v23.2L43.6 62H20.4L2 43.6V20.4z"/><path fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2" d="M22.5 7.5h19l14 14v19l-14 14h-19l-14-14v-19z"/><rect class="b1" x="17" y="36" width="8" height="12" rx="1.5" fill="#fff"/><rect class="b2" x="28" y="28" width="8" height="20" rx="1.5" fill="#fff"/><rect class="b3" x="39" y="22" width="8" height="26" rx="1.5" fill="#fff"/><path class="arr" fill="#fff" d="M43 10l7 9h-14z"/></svg>`;
+const WORDMARK = `<span class="wordmark">${MARK}<span>Smart<b>MMA</b><i>.cz</i></span></span>`;
 
 // ---------- helpers ----------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,15 +33,16 @@ const S = { user: null, profile: null, ownGym: null, memberships: [], mode: null
 // ---------- PUBLIC SCREENS ----------
 function renderLanding() {
   root.innerHTML = `<div class="landing">
-    <div class="lhead"><div class="brand">${esc(C.APP_NAME)}</div><h1>Jsi trenér, nebo zápasník?</h1></div>
+    <div class="lhead"><div class="brand">${WORDMARK}</div><h1>Jsi trenér, nebo zápasník?</h1></div>
     <div class="corners">
-      <button class="corner-btn coach" id="pickCoach"><b>TRENÉR</b><span>Spravuj svůj gym, rozvrh, docházku a soutěže svého týmu.</span></button>
-      <button class="corner-btn fighter" id="pickFighter"><b>ZÁPASNÍK</b><span>Přidej se do svého gymu, hlas se na tréninky a zapisuj se na soutěže. Zdarma.</span></button>
+      <button class="corner-btn coach" id="pickCoach"><b>TRENÉR</b><span>Spravuj svůj gym, rozvrh, docházku a soutěže svého týmu.</span><em class="go">Vyzkoušet demo <i aria-hidden="true">→</i></em></button>
+      <button class="corner-btn fighter" id="pickFighter"><b>ZÁPASNÍK</b><span>Přidej se do svého gymu, hlas se na tréninky a zapisuj se na soutěže. Zdarma.</span><em class="go">Registrovat zdarma <i aria-hidden="true">→</i></em></button>
+      <div class="vsbadge" aria-hidden="true">VS</div>
     </div>
     <div class="lfoot"><button class="loginlink" id="goLogin">Už máš účet? Přihlásit se</button></div>
   </div>`;
-  document.getElementById('pickCoach').onclick = playIntro;
-  document.getElementById('pickFighter').onclick = () => go('registrace');
+  document.getElementById('pickCoach').onclick = e => { e.currentTarget.classList.add('leaving'); setTimeout(playIntro, 250); };
+  document.getElementById('pickFighter').onclick = e => { e.currentTarget.classList.add('leaving'); setTimeout(() => go('registrace'), 300); };
   document.getElementById('goLogin').onclick = () => go('prihlaseni');
 }
 
@@ -59,7 +62,7 @@ function playIntro() {
 }
 
 function authShell(inner) {
-  root.innerHTML = `<div class="auth pad"><div class="authcard">${inner}</div></div>`;
+  root.innerHTML = `<div class="auth pad"><div><div class="authbrand">${WORDMARK}</div><div class="authcard">${inner}</div></div></div>`;
   document.getElementById('back')?.addEventListener('click', () => go(''));
 }
 
@@ -186,7 +189,8 @@ async function loadGymData() {
 const currentGym = () => S.mode === 'coach' ? S.ownGym : S.memberships.find(m => m.gym_id === S.gymId)?.gyms;
 
 // ---------- APP SHELL ----------
-function logoHTML(G) { return G?.logo_url ? `<img src="${esc(G.logo_url)}" alt="">` : esc(ini(G?.name || C.APP_NAME)); }
+let lastViewKey = '', enterT;
+function logoHTML(G) { return G?.logo_url ? `<img src="${esc(G.logo_url)}" alt="">` : G ? esc(ini(G.name)) : MARK; }
 function tabsFor() {
   if (S.mode === 'coach') {
     if (!S.ownGym) return [];
@@ -221,6 +225,8 @@ async function renderApp(reload = true) {
       ${tabs.length ? `<nav class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>` : ''}
     </div>${S.showNotifs ? renderNotifs() : ''}</header>
     <main class="pad"><div class="wrap" id="view">${renderView()}</div></main>`;
+  const key = [S.mode, S.tab, S.gymId, S.openPro, S.week].join('|');
+  if (key !== lastViewKey) { lastViewKey = key; const v = document.getElementById('view'); v.classList.add('enter'); clearTimeout(enterT); enterT = setTimeout(() => document.getElementById('view')?.classList.remove('enter'), 1500); }
   bindShell();
 }
 

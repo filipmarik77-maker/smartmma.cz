@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Smart MMA – demo pro trenéry</title>
+<title>SmartMMA.cz – demo pro trenéry</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -122,6 +123,10 @@ input,select{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;borde
 .demobar a{color:#fff;font-weight:600}
 .demobar .cta{background:#fff;color:#d7261e;border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:700}
 .demobar .sp{flex:1}
+.dbrand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:800 20px "Barlow Condensed",sans-serif}
+.dbrand .mark{width:28px;height:28px}
+.dbrand .mark path:first-child{fill:#141414}
+.dbrand b{color:#141414}
 body{margin:0}
 
 .demobar button.cta{border:0;cursor:pointer;font:700 14px Inter,sans-serif}
@@ -138,11 +143,12 @@ body{margin:0}
 @keyframes ctoPunch{to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.cto *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
+<link rel="stylesheet" href="anim.css">
 </head>
 <body>
 
 
-<div class="demobar pad"><div class="wrap"><b>DEMO VERZE</b><span>Vyzkoušej si aplikaci z pohledu trenéra i zápasníka.</span><span class="sp"></span><button class="cta" data-interest="1">Mám zájem</button><a href="index.html#registrace-trener">Mám odemčený přístup</a><a href="index.html">Zpět na úvod</a></div></div>
+<div class="demobar pad"><div class="wrap"><a href="index.html" class="dbrand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path fill="#d7261e" d="M20.4 2h23.2L62 20.4v23.2L43.6 62H20.4L2 43.6V20.4z"/><path fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2" d="M22.5 7.5h19l14 14v19l-14 14h-19l-14-14v-19z"/><rect class="b1" x="17" y="36" width="8" height="12" rx="1.5" fill="#fff"/><rect class="b2" x="28" y="28" width="8" height="20" rx="1.5" fill="#fff"/><rect class="b3" x="39" y="22" width="8" height="26" rx="1.5" fill="#fff"/><path class="arr" fill="#fff" d="M43 10l7 9h-14z"/></svg><span>Smart<b>MMA</b>.cz</span></a><b>DEMO VERZE</b><span>Vyzkoušej si aplikaci z pohledu trenéra i zápasníka.</span><span class="sp"></span><button class="cta" data-interest="1">Mám zájem</button><a href="index.html#registrace-trener">Mám odemčený přístup</a><a href="index.html">Zpět na úvod</a></div></div>
 <header class="top pad">
   <div class="wrap">
     <div class="toprow">
@@ -354,6 +360,7 @@ function renderGyms(){
       :`<div class="lock">🔒 Rozvrh, tým a soutěže uvidíte po přijetí.</div>${req?'<span class="pill wait">Žádost čeká na trenéra</span>':`<button class="btn red sm" data-join="${g}">Požádat o přijetí</button>`}`}</div>`}).join('')}</div>`;
 }
 
+let lastKey='',enterT;
 function render(){
   renderTop();const g=curGym();const v=$('view');
   if(S.role==='fighter'&&!g&&S.tab!=='gymy')S.tab='gymy',renderTop();
@@ -362,6 +369,7 @@ function render(){
   else if(S.tab==='tym')v.innerHTML=renderTeam();
   else if(S.tab==='gym')v.innerHTML=renderMyGym();
   else v.innerHTML=renderGyms();
+  const key=[S.role,S.tab,S.open,S.fgym].join('|');if(key!==lastKey){lastKey=key;v.classList.add('enter');clearTimeout(enterT);enterT=setTimeout(()=>v.classList.remove('enter'),1500)}
   save();
 }
 
