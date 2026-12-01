@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fight Gym demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product app, confident and sporty
+   IDEA a fight card: red corner vs blue corner, bout sheets, weigh-in lists
+   PICTURE the live weekly schedule with headcount bars for the coach, and bout cards for pro events
+   COLOUR white ground, near-black ink, red corner #d7261e leads, blue corner #1f4fd1 supports, pale grey panels
+   TYPE Barlow Condensed 700/800 display + Inter text
+   LAYOUT dark top bar with gym badge and role switch, tabs under it, content full width; phone stacks the week into a list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#5d6168,#a3a8b0);--panel:light-dark(#f3f4f6,#1a1c20);--line:light-dark(#e2e4e8,#2a2d33);--red:light-dark(#d7261e,#ff4a3f);--redt:light-dark(#fde9e7,#3a1614);--blue:light-dark(#1f4fd1,#5c86ff);--bluet:light-dark(#e6ecfd,#151f3d);--green:light-dark(#0f8a4a,#35c27a);--bar:light-dark(#141414,#0a0a0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3,.disp{font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+h2{font-size:30px;font-weight:800}
+h3{font-size:22px;font-weight:700}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--bar);color:#fff;padding-block:14px;position:sticky;top:0;z-index:5}
+.toprow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;font:800 20px "Barlow Condensed",sans-serif;color:#fff;background:var(--red);overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.gname{font:800 26px/1 "Barlow Condensed",sans-serif}
+.gsub{font-size:13px;color:#b9bcc2}
+.grow{flex:1}
+.seg{display:flex;background:#2a2c31;border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:#cfd2d8;font:600 14px Inter,sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:36px}
+.seg button.on{background:#fff;color:#141414}
+.tabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+.tabs button{border:0;background:none;color:#cfd2d8;font:700 18px "Barlow Condensed",sans-serif;padding:8px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;position:relative}
+.tabs button.on{color:#fff;border-color:var(--red)}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font:700 12px Inter,sans-serif;padding:0 6px;margin-left:6px;vertical-align:2px}
+main{padding-block:24px 60px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.mute{color:var(--mute)}
+.btn{border:0;border-radius:8px;background:var(--ink);color:var(--bg);font:600 14px Inter,sans-serif;padding:10px 16px;cursor:pointer;min-height:40px}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.sm{padding:6px 12px;min-height:32px;font-size:13px}
+.btn:hover{filter:brightness(1.1)}
+.btn:focus-visible,.tabs button:focus-visible,.seg button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--panel);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:240px}
+.day.today{box-shadow:inset 0 0 0 2px var(--red)}
+.dname{font:800 20px "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;align-items:baseline}
+.dname small{font:500 12px Inter,sans-serif;color:var(--mute)}
+.ses{background:var(--bg);border-radius:10px;padding:10px;border:1px solid var(--line)}
+.ses .t{font:800 24px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.ses .n{font-weight:600;font-size:14px;margin:2px 0 8px}
+.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--red);border-radius:4px}
+.cnt{display:flex;justify-content:space-between;font-size:13px;margin-top:5px;gap:6px}
+.cnt b{font-variant-numeric:tabular-nums}
+.chk{width:100%;margin-top:8px}
+.chk.on{background:var(--green);color:#fff}
+.empty{color:var(--mute);font-size:13px;text-align:center;padding:12px 4px}
+.who{font-size:12px;color:var(--mute);margin-top:6px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.board{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.bhead{padding:14px 16px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bhead.a{background:var(--blue)}.bhead.p{background:var(--red)}
+.bhead h3{font-size:26px}
+.ev{padding:14px 16px;border-top:1px solid var(--line)}
+.ev:first-of-type{border-top:0}
+.evtop{display:flex;gap:14px;align-items:flex-start}
+.date{flex:none;width:58px;text-align:center;border-radius:8px;background:var(--panel);padding:6px 0}
+.date b{display:block;font:800 28px/1 "Barlow Condensed",sans-serif}
+.date span{font-size:12px;color:var(--mute);text-transform:lowercase}
+.evname{font:700 21px/1.1 "Barlow Condensed",sans-serif}
+.evmeta{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
+th{text-align:left;font-weight:600;color:var(--mute);padding:6px;border-bottom:1px solid var(--line)}
+td{padding:7px 6px;border-bottom:1px solid var(--line)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec{font-weight:700;white-space:nowrap}
+.clickev{cursor:pointer;transition:background .15s}
+.clickev:hover{background:var(--panel)}
+.bout{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;border-radius:10px;overflow:hidden;margin-top:10px;border:1px solid var(--line)}
+.corner{padding:12px}
+.corner.r{background:var(--redt);border-left:5px solid var(--red)}
+.corner.b{background:var(--bluet);border-right:5px solid var(--blue);text-align:right}
+.corner .nm{font:800 22px/1.05 "Barlow Condensed",sans-serif}
+.corner .sm{font-size:12px;color:var(--mute)}
+.vs{display:grid;place-items:center;padding:0 10px;font:800 20px "Barlow Condensed",sans-serif;background:var(--panel)}
+.boutinfo{grid-column:1/-1;font-size:12px;padding:6px 12px;background:var(--panel);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+form.card,.card{background:var(--panel);border-radius:12px;padding:16px;margin-top:12px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+input,select{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.frow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.list{display:grid;gap:8px}
+.person{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:10px;padding:10px 12px;flex-wrap:wrap}
+.av{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;flex:none}
+.pinfo{flex:1}
+.pinfo b{display:block}
+.gyms{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.gym{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.gym .row{display:flex;gap:12px;align-items:center}
+.lock{font-size:13px;color:var(--mute);background:var(--panel);border-radius:8px;padding:10px;display:flex;gap:8px;align-items:center}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--panel)}
+.pill.ok{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.pill.wait{background:var(--bluet);color:var(--blue)}
+.note{font-size:13px;color:var(--mute);margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;z-index:9;max-width:90vw}
+.back{background:none;border:0;color:var(--blue);font:600 14px Inter,sans-serif;cursor:pointer;padding:0;margin-bottom:10px}
+.sub{display:inline-flex;gap:6px;align-items:center;font-size:12px;background:#2a2c31;border-radius:999px;padding:5px 10px;color:#d6f5e3}
+@media(max-width:1000px){.week{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
+@media(max-width:600px){.gname{font-size:22px}.top{position:static}table{font-size:12px}th,td{padding:5px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.demobar{background:#d7261e;color:#fff;padding-block:10px;font-size:14px}
+.demobar .wrap{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+.demobar b{font:800 18px "Barlow Condensed",sans-serif;letter-spacing:.04em}
+.demobar a{color:#fff;font-weight:600}
+.demobar .cta{background:#fff;color:#d7261e;border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:700}
+.demobar .sp{flex:1}
+body{margin:0}
+</style>
+</head>
+<body>
+
+
+<div class="demobar pad"><div class="wrap"><b>DEMO VERZE</b><span id="demoMsg">Chceš aplikaci pro svůj tým? Napiš nám a pošleme ti cenu.</span><span class="sp"></span><a class="cta" id="demoMail" href="index.html#registrace-trener">Mám odemčený přístup</a><a href="index.html">Zpět na úvod</a></div></div>
+<header class="top pad">
+  <div class="wrap">
+    <div class="toprow">
+      <div class="logo" id="tlogo"></div>
+      <div class="grow"><div class="gname" id="tname"></div><div class="gsub" id="tsub"></div></div>
+      <div class="seg" role="group" aria-label="Pohled">
+        <button id="rCoach">Trenér</button><button id="rFighter">Zápasník</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+<main class="pad"><div class="wrap" id="view"></div>
+<p class="wrap note">Toto je demo s ukázkovými daty. Vše, co tu změníte, zůstane jen ve vašem prohlížeči. Přepínačem nahoře se dívate očima trenéra nebo zápasníka. <button class="back" id="reset">Obnovit ukázková data</button></p>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const DAYS=['Po','Út','St','Čt','Pá','So','Ne'];
+const DAYL=['Pondělí','Úterý','Středa','Čtvrtek','Pátek','Sobota','Neděle'];
+const MON=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ini=n=>String(n).split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const ME_COACH='c1', ME_F='f1';
+
+function seed(){
+  const fighters={
+    f1:{name:'Jakub Novák',birth:'2001-04-12',weight:'-77 kg',age:'Senior',record:'6-1-0'},
+    f2:{name:'Ondřej Dvořák',birth:'1998-09-03',weight:'-70 kg',age:'Senior',record:'9-3-0'},
+    f3:{name:'Tereza Malá',birth:'2003-01-22',weight:'-57 kg',age:'Senior',record:'4-0-0'},
+    f4:{name:'Matěj Svoboda',birth:'2007-06-15',weight:'-66 kg',age:'Junior',record:'3-2-0'},
+    f5:{name:'Lukáš Horák',birth:'1996-11-30',weight:'-84 kg',age:'Senior',record:'12-4-1'},
+    f6:{name:'Patrik Kováč',birth:'2000-02-08',weight:'-93 kg',age:'Senior',record:'5-2-0'},
+    f7:{name:'Adam Procházka',birth:'2005-08-19',weight:'-61 kg',age:'U23',record:'2-1-0'},
+    f8:{name:'Dominik Černý',birth:'1999-05-27',weight:'-77 kg',age:'Senior',record:'0-0-0'}
+  };
+  const s=(day,time,title)=>({id:uid(),gym:'g1',day,time,title});
+  const sessions=[s(0,'17:30','MMA sparring'),s(0,'19:00','Wrestling'),s(1,'18:00','Kickbox technika'),s(2,'17:30','BJJ no-gi'),s(2,'19:00','MMA sparring'),s(3,'18:00','Kondice'),s(4,'17:00','Open mat'),s(5,'10:00','Sparring den')];
+  const attend={};const pool=['f1','f2','f3','f4','f5','f6','f7'];
+  sessions.forEach((x,i)=>{attend[x.id]=pool.filter((_,j)=>(i*3+j*5)%4!==0).slice(0,3+(i%4))});
+  return{
+    role:'coach',tab:'rozvrh',open:null,
+    fighters,
+    gyms:{
+      g1:{name:'Iron Wolves MMA',city:'Praha 5',sport:'MMA · Kickbox · BJJ',owner:ME_COACH,color:'#d7261e',logo:''},
+      g2:{name:'Brno Fight Academy',city:'Brno',sport:'Box · Kickbox',owner:'c2',color:'#1f4fd1',logo:''},
+      g3:{name:'Tatra BJJ',city:'Bratislava',sport:'BJJ · Grappling',owner:'c3',color:'#0f8a4a',logo:''},
+      g4:{name:'Ostrava Boxing Club',city:'Ostrava',sport:'Box',owner:'c4',color:'#8a4b0f',logo:''}
+    },
+    members:{g1:['f1','f2','f3','f4','f5','f6','f7'],g3:['f1'],g2:[],g4:[]},
+    requests:[{id:uid(),gym:'g1',f:'f8',status:'pending'},{id:uid(),gym:'g2',f:'f1',status:'pending'}],
+    sessions,attend,
+    amateur:[
+      {id:uid(),gym:'g1',league:'Amatérská MMA liga (AMMA)',place:'Sportovní hala Kladno',date:'2026-12-13',time:'10:00',entries:[
+        {f:'f3',name:'Tereza Malá',birth:'2003-01-22',weight:'-57 kg',age:'Senior',record:'4-0-0'},
+        {f:'f4',name:'Matěj Svoboda',birth:'2007-06-15',weight:'-66 kg',age:'Junior',record:'3-2-0'},
+        {f:'f7',name:'Adam Procházka',birth:'2005-08-19',weight:'-61 kg',age:'U23',record:'2-1-0'}]},
+      {id:uid(),gym:'g1',league:'Mistrovství ČR v kickboxu K1',place:'Hala Vodova, Brno',date:'2027-01-24',time:'09:00',entries:[
+        {f:'f2',name:'Ondřej Dvořák',birth:'1998-09-03',weight:'-70 kg',age:'Senior',record:'9-3-0'}]}
+    ],
+    pro:[
+      {id:uid(),gym:'g1',name:'Wolf Fight Night 7',place:'Sportovní hala Fortuna, Praha',date:'2027-02-06',bouts:[
+        {red:'Lukáš Horák',redRec:'12-4-1',blue:'soupeř: Marek Bílý',blueRec:'10-5-0',weight:'Střední váha -84 kg',rules:'3 × 5 min, MMA'},
+        {red:'Patrik Kováč',redRec:'5-2-0',blue:'soupeř: Roman Hruška',blueRec:'6-1-0',weight:'Polotěžká -93 kg',rules:'3 × 5 min, MMA'}]},
+      {id:uid(),gym:'g1',name:'Tatra Cage Series 3',place:'Zimní stadion Poprad',date:'2027-03-20',bouts:[]}
+    ]
+  };
+}
+let S;
+try{S=JSON.parse(localStorage.getItem('fightgym-demo-v1'))}catch(e){}
+if(!S||!S.gyms)S=seed();
+const save=()=>{try{localStorage.setItem('fightgym-demo-v1',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)};
+const fmtDate=d=>{const x=new Date(d+'T12:00');return{d:x.getDate(),m:MON[x.getMonth()],full:x.toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}};
+const todayIdx=(new Date().getDay()+6)%7;
+
+// gym the current viewer is "inside"
+function curGym(){
+  if(S.role==='coach')return 'g1';
+  const mine=myGyms();
+  if(!S.fgym||!mine.includes(S.fgym))S.fgym=mine[0]||null;
+  return S.fgym;
+}
+const myGyms=()=>Object.keys(S.gyms).filter(g=>(S.members[g]||[]).includes(ME_F));
+const canSee=g=>S.role==='coach'?S.gyms[g].owner===ME_COACH:(S.members[g]||[]).includes(ME_F);
+const pending=g=>S.requests.filter(r=>r.gym===g&&r.status==='pending');
+
+function logoHTML(g){const G=S.gyms[g];return G.logo?`<img src="${esc(G.logo)}" alt="">`:esc(ini(G.name))}
+function renderTop(){
+  const g=curGym();
+  $('rCoach').className=S.role==='coach'?'on':'';$('rFighter').className=S.role==='fighter'?'on':'';
+  if(g){const G=S.gyms[g];$('tlogo').innerHTML=logoHTML(g);$('tlogo').style.background=G.color;$('tname').textContent=G.name;
+    $('tsub').innerHTML=S.role==='coach'?`<span class="sub">● Předplatné trenéra aktivní · 3 999 Kč/měs přes Whop</span>`:esc(`Přihlášen jako ${S.fighters[ME_F].name} · ${G.city}`)}
+  else{$('tlogo').textContent='FG';$('tlogo').style.background='#444';$('tname').textContent='Zatím nejste v žádném gymu';$('tsub').textContent=S.fighters[ME_F].name}
+  const tabs=S.role==='coach'
+    ?[['rozvrh','Rozvrh'],['souteze','Soutěže'],['tym',`Tým${pending('g1').length?`<span class="badge">${pending('g1').length}</span>`:''}`],['gym','Můj gym']]
+    :[['rozvrh','Rozvrh'],['souteze','Soutěže'],['gymy','Gymy']];
+  if(!tabs.some(t=>t[0]===S.tab))S.tab='rozvrh';
+  $('tabs').innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('');
+}
+
+function renderSchedule(g){
+  const coach=S.role==='coach';
+  const all=(S.members[g]||[]).length;
+  const ses=S.sessions.filter(x=>x.gym===g).sort((a,b)=>a.time.localeCompare(b.time));
+  let h=`<div class="head"><div><h2>Týdenní rozvrh</h2><div class="mute">${coach?`Kolik lidí se zapsalo na každý trénink. V týmu je ${all} zápasníků.`:'Klikněte na „Dorazím“, ať trenér ví, s kým má počítat.'}</div></div>${coach?'<button class="btn red" id="addSes">+ Přidat trénink</button>':''}</div>`;
+  if(coach)h+=`<form class="card" id="sesForm" hidden><div class="fgrid">
+    <label>Den<select id="sDay">${DAYL.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select></label>
+    <label>Čas<input id="sTime" type="time" value="18:00" required></label>
+    <label>Název tréninku<input id="sTitle" placeholder="např. MMA sparring" required></label></div>
+    <div class="frow"><button class="btn red">Uložit trénink</button><button type="button" class="btn ghost" id="sCancel">Zrušit</button></div></form>`;
+  h+='<div class="week" style="margin-top:14px">'+DAYS.map((d,i)=>{
+    const list=ses.filter(x=>x.day===i);
+    return `<div class="day${i===todayIdx?' today':''}"><div class="dname">${DAYL[i]}<small>${i===todayIdx?'dnes':''}</small></div>${
+      list.length?list.map(x=>{const a=S.attend[x.id]||[];const n=a.length;const pct=all?Math.round(n/all*100):0;const me=a.includes(ME_F);
+        return `<div class="ses"><div class="t">${esc(x.time)}</div><div class="n">${esc(x.title)}</div>
+        <div class="meter"><i style="width:${pct}%"></i></div><div class="cnt"><span>dorazí</span><b>${n} / ${all}</b></div>
+        ${coach?`<div class="who">${a.map(f=>esc(S.fighters[f]?.name.split(' ')[0])).join(', ')||'zatím nikdo'}</div><button class="btn ghost sm chk" data-del="${x.id}">Smazat</button>`
+        :`<button class="btn sm chk ${me?'on':'ghost'}" data-att="${x.id}">${me?'✓ Dorazím':'Dorazím'}</button>`}</div>`}).join('')
+      :'<div class="empty">Volno</div>'}</div>`}).join('')+'</div>';
+  return h;
+}
+
+function renderComps(g){
+  const coach=S.role==='coach';
+  if(S.open){const ev=S.pro.find(p=>p.id===S.open);if(ev)return renderPro(ev);S.open=null}
+  const am=S.amateur.filter(e=>e.gym===g).sort((a,b)=>a.date.localeCompare(b.date));
+  const pr=S.pro.filter(e=>e.gym===g).sort((a,b)=>a.date.localeCompare(b.date));
+  let h=`<div class="head"><div><h2>Nadcházející soutěže</h2><div class="mute">Vše zadává trenér ručně, aplikace nic nestahuje z internetu.</div></div></div><div class="cols">`;
+  // amateur
+  h+=`<section class="board"><div class="bhead a"><h3>Amatérské</h3>${coach?'<button class="btn sm" style="background:#fff;color:#1f4fd1" id="addAm">+ Akce</button>':''}</div>`;
+  if(coach)h+=`<form class="card" id="amForm" hidden style="margin:12px"><div class="fgrid">
+    <label>Název ligy<input id="aLeague" required placeholder="např. Amatérská MMA liga"></label>
+    <label>Místo<input id="aPlace" required placeholder="Hala, město"></label>
+    <label>Datum<input id="aDate" type="date" required></label><label>Čas<input id="aTime" type="time" value="10:00" required></label></div>
+    <div class="frow"><button class="btn red">Přidat akci</button><button type="button" class="btn ghost" data-cancel="amForm">Zrušit</button></div></form>`;
+  h+=am.length?am.map(e=>{const D=fmtDate(e.date);const signed=e.entries.some(x=>x.f===ME_F);
+    return `<div class="ev"><div class="evtop"><div class="date"><b>${D.d}</b><span>${D.m}</span></div><div><div class="evname">${esc(e.league)}</div><div class="evmeta">${esc(e.place)} · ${esc(e.time)} · ${esc(D.full)}</div></div></div>
+    <div class="scroll"><table><thead><tr><th>Jméno</th><th>Váha</th><th>Věk. kat.</th><th>Nar.</th><th>Skóre</th>${coach?'<th></th>':''}</tr></thead><tbody>
+    ${e.entries.length?e.entries.map((x,i)=>`<tr><td>${esc(x.name)}</td><td class="num">${esc(x.weight)}</td><td>${esc(x.age)}</td><td class="num">${esc(x.birth.split('-').reverse().join('. '))}</td><td class="rec">${esc(x.record)}</td>${coach?`<td><button class="btn ghost sm" data-unam="${e.id}:${i}">×</button></td>`:''}</tr>`).join(''):`<tr><td colspan="6" class="mute">Zatím se nikdo nezapsal.</td></tr>`}</tbody></table></div>
+    ${!coach?(signed?`<div class="frow"><span class="pill ok">Jste zapsán</span><button class="btn ghost sm" data-out="${e.id}">Odhlásit se</button></div>`:`<div class="frow"><button class="btn sm" data-sign="${e.id}">Zapsat se na akci</button></div>
+      <form class="card" data-signform="${e.id}" hidden><div class="fgrid">
+      <label>Celé jméno<input name="name" required value="${esc(S.fighters[ME_F].name)}"></label>
+      <label>Datum narození<input name="birth" type="date" required value="${esc(S.fighters[ME_F].birth)}"></label>
+      <label>Váhová kategorie<input name="weight" required value="${esc(S.fighters[ME_F].weight)}"></label>
+      <label>Věková kategorie<select name="age">${['Junior','U23','Senior','Veterán'].map(a=>`<option${a===S.fighters[ME_F].age?' selected':''}>${a}</option>`).join('')}</select></label>
+      <label>Fight record (V-P-R)<input name="record" required pattern="\\d+-\\d+-\\d+" value="${esc(S.fighters[ME_F].record)}"></label></div>
+      <div class="frow"><button class="btn red">Potvrdit nominaci</button></div></form>`):''}
+    </div>`}).join(''):'<div class="ev empty">Žádné amatérské akce.</div>';
+  h+='</section>';
+  // pro
+  h+=`<section class="board"><div class="bhead p"><h3>Profesionální</h3>${coach?'<button class="btn sm" style="background:#fff;color:#d7261e" id="addPro">+ Turnaj</button>':''}</div>`;
+  if(coach)h+=`<form class="card" id="proForm" hidden style="margin:12px"><div class="fgrid">
+    <label>Název turnaje<input id="pName" required placeholder="např. Oktagon 70"></label>
+    <label>Místo<input id="pPlace" required></label><label>Datum<input id="pDate" type="date" required></label></div>
+    <div class="frow"><button class="btn red">Přidat turnaj</button><button type="button" class="btn ghost" data-cancel="proForm">Zrušit</button></div></form>`;
+  h+=pr.length?pr.map(e=>{const D=fmtDate(e.date);return `<div class="ev clickev" data-openpro="${e.id}" tabindex="0"><div class="evtop"><div class="date"><b>${D.d}</b><span>${D.m}</span></div><div class="grow"><div class="evname">${esc(e.name)}</div><div class="evmeta">${esc(e.place)} · ${esc(D.full)}</div><div style="margin-top:6px"><span class="pill">${e.bouts.length} ${e.bouts.length===1?'zápas':e.bouts.length>=2&&e.bouts.length<=4?'zápasy':'zápasů'}</span> <span class="mute" style="font-size:13px">Otevřít fight card →</span></div></div></div></div>`}).join(''):'<div class="ev empty">Žádné profi turnaje.</div>';
+  return h+'</section></div>';
+}
+
+function renderPro(e){
+  const coach=S.role==='coach';const D=fmtDate(e.date);const team=(S.members.g1||[]).map(f=>S.fighters[f]);
+  let h=`<button class="back" id="backPro">← Zpět na soutěže</button><div class="head"><div><h2>${esc(e.name)}</h2><div class="mute">${esc(e.place)} · ${esc(D.full)}</div></div>${coach?'<button class="btn red" id="addBout">+ Přidat zápas</button>':''}</div>`;
+  if(coach)h+=`<form class="card" id="boutForm" hidden><div class="fgrid">
+    <label>Náš zápasník (červený roh)<select id="bRed">${team.map(f=>`<option>${esc(f.name)}</option>`).join('')}</select></label>
+    <label>Soupeř (modrý roh)<input id="bBlue" required placeholder="Jméno soupeře"></label>
+    <label>Skóre soupeře<input id="bBlueRec" placeholder="0-0-0"></label>
+    <label>Váhová kategorie<input id="bW" required placeholder="např. Lehká -70 kg"></label>
+    <label>Pravidla / kola<input id="bRules" value="3 × 5 min, MMA"></label></div>
+    <div class="frow"><button class="btn red">Uložit zápas</button><button type="button" class="btn ghost" data-cancel="boutForm">Zrušit</button></div></form>`;
+  h+=e.bouts.length?e.bouts.map((b,i)=>`<div class="bout"><div class="corner r"><div class="nm">${esc(b.red)}</div><div class="sm">${esc(b.redRec||'')}</div></div><div class="vs">VS</div><div class="corner b"><div class="nm">${esc(b.blue.replace(/^soupeř: /,''))}</div><div class="sm">${esc(b.blueRec||'')}</div></div>
+    <div class="boutinfo"><span>${esc(b.weight)}</span><span>${esc(b.rules)}</span>${coach?`<button class="back" style="margin:0;color:var(--red)" data-delbout="${i}">Odebrat</button>`:''}</div></div>`).join('')
+    :`<div class="card empty">${coach?'Zatím žádné zápasy. Přidejte první tlačítkem nahoře.':'Trenér zatím nepřidal žádné zápasy.'}</div>`;
+  if(!coach)h+='<p class="mute" style="font-size:13px;margin-top:12px">Na profi turnaje zapisuje zápasníky jen trenér.</p>';
+  return h;
+}
+
+function renderTeam(){
+  const req=pending('g1');const mem=S.members.g1||[];
+  let h=`<div class="head"><div><h2>Žádosti o přijetí</h2><div class="mute">Do gymu se nikdo nedostane bez vašeho schválení.</div></div></div><div class="list">`;
+  h+=req.length?req.map(r=>{const f=S.fighters[r.f];return `<div class="person"><div class="av" style="background:var(--red);color:#fff">${esc(ini(f.name))}</div><div class="pinfo"><b>${esc(f.name)}</b><span class="mute">${esc(f.weight)} · ${esc(f.age)} · skóre ${esc(f.record)}</span></div><button class="btn red sm" data-acc="${r.id}">Přijmout</button><button class="btn ghost sm" data-rej="${r.id}">Odmítnout</button></div>`}).join(''):'<div class="card empty">Žádné nové žádosti.</div>';
+  h+=`</div><div class="head" style="margin-top:28px"><div><h2>Tým (${mem.length})</h2></div></div><div class="list">`;
+  h+=mem.map(id=>{const f=S.fighters[id];const n=S.sessions.filter(x=>x.gym==='g1'&&(S.attend[x.id]||[]).includes(id)).length;return `<div class="person"><div class="av">${esc(ini(f.name))}</div><div class="pinfo"><b>${esc(f.name)}</b><span class="mute">${esc(f.weight)} · ${esc(f.age)} · nar. ${esc(f.birth.split('-').reverse().join('. '))}</span></div><span class="rec">${esc(f.record)}</span><span class="pill">${n}× tento týden</span><button class="btn ghost sm" data-kick="${id}">Odebrat</button></div>`}).join('');
+  return h+'</div>';
+}
+
+function renderMyGym(){
+  const G=S.gyms.g1;
+  return `<div class="head"><div><h2>Můj gym</h2><div class="mute">Jako trenér máte právě jeden gym. Název a logo uvidí jen vaši zápasníci a ti, kdo hledají gym.</div></div></div>
+  <form class="card" id="gymForm"><div class="fgrid">
+  <label>Název gymu<input id="gName" required value="${esc(G.name)}"></label>
+  <label>Město<input id="gCity" value="${esc(G.city)}"></label>
+  <label>Sporty<input id="gSport" value="${esc(G.sport)}"></label>
+  <label>Barva<input id="gColor" type="color" value="${esc(G.color)}"></label>
+  <label>Logo<input id="gLogo" type="file" accept="image/*"></label></div>
+  <div class="frow"><button class="btn red">Uložit</button>${G.logo?'<button type="button" class="btn ghost" id="rmLogo">Odstranit logo</button>':''}</div></form>
+  <div class="card"><h3>Předplatné</h3><p class="mute" style="margin:6px 0 0">Trenérský účet: 3 999 Kč měsíčně, platba přes Whop. Ve skutečné aplikaci se tady ukáže stav předplatného a odkaz na správu platby.</p></div>`;
+}
+
+function renderGyms(){
+  const all=Object.keys(S.gyms);
+  return `<div class="head"><div><h2>Gymy</h2><div class="mute">Můžete být ve více gymech. Dovnitř vidíte až po přijetí trenérem.</div></div></div><div class="gyms">${all.map(g=>{
+    const G=S.gyms[g];const inG=(S.members[g]||[]).includes(ME_F);const req=S.requests.find(r=>r.gym===g&&r.f===ME_F&&r.status==='pending');
+    return `<div class="gym"><div class="row"><div class="logo" style="background:${esc(G.color)}">${logoHTML(g)}</div><div><div class="evname">${esc(G.name)}</div><div class="evmeta">${esc(G.city)} · ${esc(G.sport)}</div></div></div>
+    ${inG?`<span class="pill ok">Jste členem</span><button class="btn sm" data-enter="${g}">Otevřít gym</button>`
+      :`<div class="lock">🔒 Rozvrh, tým a soutěže uvidíte po přijetí.</div>${req?'<span class="pill wait">Žádost čeká na trenéra</span>':`<button class="btn red sm" data-join="${g}">Požádat o přijetí</button>`}`}</div>`}).join('')}</div>`;
+}
+
+function render(){
+  renderTop();const g=curGym();const v=$('view');
+  if(S.role==='fighter'&&!g&&S.tab!=='gymy')S.tab='gymy',renderTop();
+  if(S.tab==='rozvrh')v.innerHTML=renderSchedule(g);
+  else if(S.tab==='souteze')v.innerHTML=renderComps(g);
+  else if(S.tab==='tym')v.innerHTML=renderTeam();
+  else if(S.tab==='gym')v.innerHTML=renderMyGym();
+  else v.innerHTML=renderGyms();
+  save();
+}
+
+const show=id=>{const f=$(id);if(f){f.hidden=false;f.querySelector('input')?.focus()}};
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('button,[data-openpro]');if(!t)return;const d=t.dataset;
+  if(t.id==='rCoach'){S.role='coach';S.open=null;return render()}
+  if(t.id==='rFighter'){S.role='fighter';S.open=null;return render()}
+  if(t.id==='reset'){S=seed();toast('Ukázková data obnovena');return render()}
+  if(d.tab){S.tab=d.tab;S.open=null;return render()}
+  if(t.id==='addSes')return show('sesForm');
+  if(t.id==='sCancel')return $('sesForm').hidden=true;
+  if(d.cancel)return $(d.cancel).hidden=true;
+  if(t.id==='addAm')return show('amForm');
+  if(t.id==='addPro')return show('proForm');
+  if(t.id==='addBout')return show('boutForm');
+  if(d.del){S.sessions=S.sessions.filter(x=>x.id!==d.del);delete S.attend[d.del];return render()}
+  if(d.att){const a=S.attend[d.att]=S.attend[d.att]||[];const i=a.indexOf(ME_F);i<0?a.push(ME_F):a.splice(i,1);toast(i<0?'Trenér uvidí, že dorazíte':'Zrušeno');return render()}
+  if(d.sign){const f=document.querySelector(`[data-signform="${d.sign}"]`);f.hidden=false;t.hidden=true;return}
+  if(d.out){const e=S.amateur.find(x=>x.id===d.out);e.entries=e.entries.filter(x=>x.f!==ME_F);return render()}
+  if(d.unam){const[id,i]=d.unam.split(':');S.amateur.find(x=>x.id===id).entries.splice(+i,1);return render()}
+  if(d.openpro){S.open=d.openpro;return render()}
+  if(t.id==='backPro'){S.open=null;return render()}
+  if(d.delbout){S.pro.find(p=>p.id===S.open).bouts.splice(+d.delbout,1);return render()}
+  if(d.acc||d.rej){const r=S.requests.find(x=>x.id===(d.acc||d.rej));r.status=d.acc?'accepted':'rejected';if(d.acc)(S.members[r.gym]=S.members[r.gym]||[]).push(r.f);toast(d.acc?`${S.fighters[r.f].name} je v týmu`:'Žádost odmítnuta');return render()}
+  if(d.kick){S.members.g1=S.members.g1.filter(x=>x!==d.kick);return render()}
+  if(d.join){S.requests.push({id:uid(),gym:d.join,f:ME_F,status:'pending'});toast('Žádost odeslána, trenér dostane upozornění');return render()}
+  if(d.enter){S.fgym=d.enter;S.tab='rozvrh';return render()}
+  if(t.id==='rmLogo'){S.gyms.g1.logo='';return render()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.openpro){S.open=e.target.dataset.openpro;render()}});
+document.addEventListener('submit',ev=>{
+  ev.preventDefault();const f=ev.target;const g=curGym();
+  if(f.id==='sesForm'){S.sessions.push({id:uid(),gym:g,day:+$('sDay').value,time:$('sTime').value,title:$('sTitle').value.trim()});toast('Trénink přidán');}
+  else if(f.id==='amForm'){S.amateur.push({id:uid(),gym:g,league:$('aLeague').value.trim(),place:$('aPlace').value.trim(),date:$('aDate').value,time:$('aTime').value,entries:[]});}
+  else if(f.id==='proForm'){S.pro.push({id:uid(),gym:g,name:$('pName').value.trim(),place:$('pPlace').value.trim(),date:$('pDate').value,bouts:[]});}
+  else if(f.id==='boutForm'){const red=$('bRed').value;const rf=Object.values(S.fighters).find(x=>x.name===red);S.pro.find(p=>p.id===S.open).bouts.push({red,redRec:rf?.record||'',blue:$('bBlue').value.trim(),blueRec:$('bBlueRec').value.trim(),weight:$('bW').value.trim(),rules:$('bRules').value.trim()});}
+  else if(f.dataset.signform){const fd=Object.fromEntries(new FormData(f));S.amateur.find(x=>x.id===f.dataset.signform).entries.push({f:ME_F,...fd});toast('Zapsáno na akci');}
+  else if(f.id==='gymForm'){const G=S.gyms.g1;G.name=$('gName').value.trim()||G.name;G.city=$('gCity').value.trim();G.sport=$('gSport').value.trim();G.color=$('gColor').value;
+    const file=$('gLogo').files[0];
+    if(file){const r=new FileReader();r.onload=()=>{G.logo=r.result;toast('Gym uložen');render()};r.readAsDataURL(file);return}
+    toast('Gym uložen');}
+  render();
+});
+render();
+}
+</script>
+<script src="config.js"></script>
+<script>{const e=(window.APP_CONFIG||{}).CONTACT_EMAIL;if(e){const m=document.getElementById('demoMsg');m.textContent='Chceš aplikaci pro svůj tým? Napiš nám na ';const a=document.createElement('a');a.href='mailto:'+e;a.textContent=e;m.appendChild(a);m.append(' a pošleme ti cenu.');}}</script>
+</body>
+</html>
