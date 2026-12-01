@@ -3,7 +3,7 @@
 const C = window.APP_CONFIG;
 const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
 const root = document.getElementById('root');
-const MARK = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path fill="#d7261e" d="M20.4 2h23.2L62 20.4v23.2L43.6 62H20.4L2 43.6V20.4z"/><path fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2" d="M22.5 7.5h19l14 14v19l-14 14h-19l-14-14v-19z"/><rect class="b1" x="17" y="36" width="8" height="12" rx="1.5" fill="#fff"/><rect class="b2" x="28" y="28" width="8" height="20" rx="1.5" fill="#fff"/><rect class="b3" x="39" y="22" width="8" height="26" rx="1.5" fill="#fff"/><path class="arr" fill="#fff" d="M43 10l7 9h-14z"/></svg>`;
+const MARK = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="smg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c84bff"/><stop offset="1" stop-color="#8a00ff"/></linearGradient></defs><path fill="#0b0b0c" stroke="url(#smg)" stroke-width="4" d="M21.2 4h21.6L60 21.2v21.6L42.8 60H21.2L4 42.8V21.2z"/><path fill="none" stroke="#b026ff" stroke-opacity=".35" stroke-width="1.5" d="M23.3 9.5h17.4l13.8 13.8v17.4L40.7 54.5H23.3L9.5 40.7V23.3z"/><rect class="b1" x="18" y="36" width="7" height="12" rx="1.5" fill="#fff"/><rect class="b2" x="28.5" y="29" width="7" height="19" rx="1.5" fill="#fff"/><rect class="b3" x="39" y="23" width="7" height="25" rx="1.5" fill="url(#smg)"/><path class="arr" fill="#c84bff" d="M42.5 12l6.5 8.5h-13z"/></svg>`;
 const WORDMARK = `<span class="wordmark">${MARK}<span>Smart<b>MMA</b><i>.cz</i></span></span>`;
 
 // ---------- helpers ----------
