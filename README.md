@@ -1,4 +1,4 @@
-# Měj přehled (mejprehled.cz)
+# Smart MMA (smartmma.cz)
 
 Webová aplikace pro MMA, box, kickbox a BJJ gymy (CZ/SK).
 
