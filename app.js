@@ -141,6 +141,8 @@ function czError(e) {
   if (m.includes('email not confirmed')) return 'Nejdřív potvrď e-mail přes odkaz, který jsme ti poslali.';
   if (m.includes('already registered')) return 'Tento e-mail už má účet. Zkus se přihlásit.';
   if (m.includes('password')) return 'Heslo musí mít alespoň 8 znaků.';
+  if (m.includes('is invalid')) return 'Tenhle e-mail nevypadá platně. Zkontroluj ho.';
+  if (m.includes('error sending') || m.includes('not authorized')) return 'Nepodařilo se odeslat potvrzovací e-mail. Zkus to prosím později.';
   if (m.includes('rate limit')) return 'Moc pokusů za krátkou dobu. Zkus to za chvíli.';
   return e?.message || 'Něco se pokazilo.';
 }
