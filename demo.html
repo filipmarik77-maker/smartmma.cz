@@ -123,12 +123,26 @@ input,select{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;borde
 .demobar .cta{background:#fff;color:#d7261e;border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:700}
 .demobar .sp{flex:1}
 body{margin:0}
+
+.demobar button.cta{border:0;cursor:pointer;font:700 14px Inter,sans-serif}
+.cto{position:fixed;inset:0;z-index:60;background:#0b0b0c;color:#fff;display:grid;place-items:center;padding:24px;overflow:hidden}
+.cto .stripe{position:absolute;left:-10%;right:-10%;top:30%;height:40vh;background:#d7261e;transform:skewY(-6deg) scaleX(0);transform-origin:right;animation:ctoSweep .7s cubic-bezier(.7,0,.2,1) .05s forwards}
+.cto .in{position:relative;text-align:center;max-width:900px}
+.cto .k{font:800 clamp(22px,3.4vw,34px) "Barlow Condensed",sans-serif;letter-spacing:.04em;opacity:0;animation:ctoUp .5s ease .5s forwards}
+.cto h2{font:800 clamp(54px,11vw,140px)/.9 "Barlow Condensed",sans-serif;margin:6px 0 0;opacity:0;transform:scale(1.3);animation:ctoPunch .5s cubic-bezier(.2,1.6,.4,1) .75s forwards}
+.cto .t{font-size:clamp(16px,2.2vw,22px);margin-top:18px;opacity:0;animation:ctoUp .5s ease 1.2s forwards}
+.cto .mail{display:inline-block;margin-top:14px;font:800 clamp(28px,5vw,56px)/1.1 "Barlow Condensed",sans-serif;color:#fff;background:#141414;border:3px solid #fff;border-radius:14px;padding:10px 24px;text-decoration:none;overflow-wrap:anywhere;opacity:0;animation:ctoUp .5s ease 1.45s forwards}
+.cto .x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;background:#2a2c31;color:#fff;border:0;border-radius:999px;font:600 14px Inter,sans-serif;padding:10px 16px;cursor:pointer;z-index:2}
+@keyframes ctoSweep{to{transform:skewY(-6deg) scaleX(1)}}
+@keyframes ctoUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes ctoPunch{to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cto *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
 <body>
 
 
-<div class="demobar pad"><div class="wrap"><b>DEMO VERZE</b><span id="demoMsg">Chceš aplikaci pro svůj tým? Napiš nám a pošleme ti cenu.</span><span class="sp"></span><a class="cta" id="demoMail" href="index.html#registrace-trener">Mám odemčený přístup</a><a href="index.html">Zpět na úvod</a></div></div>
+<div class="demobar pad"><div class="wrap"><b>DEMO VERZE</b><span>Vyzkoušej si aplikaci z pohledu trenéra i zápasníka.</span><span class="sp"></span><button class="cta" data-interest="1">Mám zájem</button><a href="index.html#registrace-trener">Mám odemčený přístup</a><a href="index.html">Zpět na úvod</a></div></div>
 <header class="top pad">
   <div class="wrap">
     <div class="toprow">
@@ -224,7 +238,7 @@ function renderTop(){
   const g=curGym();
   $('rCoach').className=S.role==='coach'?'on':'';$('rFighter').className=S.role==='fighter'?'on':'';
   if(g){const G=S.gyms[g];$('tlogo').innerHTML=logoHTML(g);$('tlogo').style.background=G.color;$('tname').textContent=G.name;
-    $('tsub').innerHTML=S.role==='coach'?`<span class="sub">● Předplatné trenéra aktivní · 3 999 Kč/měs přes Whop</span>`:esc(`Přihlášen jako ${S.fighters[ME_F].name} · ${G.city}`)}
+    $('tsub').innerHTML=S.role==='coach'?`<span class="sub">● Demo účet trenéra</span>`:esc(`Přihlášen jako ${S.fighters[ME_F].name} · ${G.city}`)}
   else{$('tlogo').textContent='FG';$('tlogo').style.background='#444';$('tname').textContent='Zatím nejste v žádném gymu';$('tsub').textContent=S.fighters[ME_F].name}
   const tabs=S.role==='coach'
     ?[['rozvrh','Rozvrh'],['souteze','Soutěže'],['tym',`Tým${pending('g1').length?`<span class="badge">${pending('g1').length}</span>`:''}`],['gym','Můj gym']]
@@ -328,7 +342,7 @@ function renderMyGym(){
   <label>Barva<input id="gColor" type="color" value="${esc(G.color)}"></label>
   <label>Logo<input id="gLogo" type="file" accept="image/*"></label></div>
   <div class="frow"><button class="btn red">Uložit</button>${G.logo?'<button type="button" class="btn ghost" id="rmLogo">Odstranit logo</button>':''}</div></form>
-  <div class="card"><h3>Předplatné</h3><p class="mute" style="margin:6px 0 0">Trenérský účet: 3 999 Kč měsíčně, platba přes Whop. Ve skutečné aplikaci se tady ukáže stav předplatného a odkaz na správu platby.</p></div>`;
+  <div class="card"><h3>Chceš tohle pro svůj tým?</h3><p class="mute" style="margin:6px 0 10px">Kontaktuj nás, pošleme ti cenu a přístup ti odemkneme.</p><button class="btn red" data-interest="1">Mám zájem</button></div>`;
 }
 
 function renderGyms(){
@@ -396,6 +410,23 @@ render();
 }
 </script>
 <script src="config.js"></script>
-<script>{const e=(window.APP_CONFIG||{}).CONTACT_EMAIL;if(e){const m=document.getElementById('demoMsg');m.textContent='Chceš aplikaci pro svůj tým? Napiš nám na ';const a=document.createElement('a');a.href='mailto:'+e;a.textContent=e;m.appendChild(a);m.append(' a pošleme ti cenu.');}}</script>
+<script>{
+const email=((window.APP_CONFIG||{}).CONTACT_EMAIL||'').trim();
+function showInterest(){
+  if(document.querySelector('.cto'))return;
+  const o=document.createElement('div');o.className='cto';o.setAttribute('role','dialog');o.setAttribute('aria-label','Kontakt');
+  o.innerHTML='<button class="x">Zpět do dema</button><div class="stripe"></div><div class="in"><div class="k">LÍBÍ SE TI TO?</div><h2>MÁTE ZÁJEM?</h2><div class="t">Kontaktujte nás na:</div></div>';
+  const a=document.createElement(email?'a':'div');a.className='mail';
+  if(email){a.href='mailto:'+email;a.textContent=email}else{a.textContent='e-mail brzy doplníme'}
+  o.querySelector('.in').appendChild(a);
+  const p=document.createElement('div');p.className='t';p.style.animationDelay='1.7s';p.textContent='Pošleme vám cenu a přístup pro váš gym odemkneme.';o.querySelector('.in').appendChild(p);
+  o.querySelector('.x').onclick=()=>o.remove();
+  document.body.appendChild(o);
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-interest]'))showInterest()});
+// after the coach has tried the demo for a while, show it once by itself
+let shown=false;try{shown=sessionStorage.getItem('cto-shown')==='1'}catch(e){}
+if(!shown)setTimeout(()=>{showInterest();try{sessionStorage.setItem('cto-shown','1')}catch(e){}},180000);
+}</script>
 </body>
 </html>
