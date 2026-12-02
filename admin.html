@@ -99,7 +99,7 @@ function renderMain() {
   <form class="card unlock" id="uf">
     <label>E-mail trenéra<input id="ue" type="email" required placeholder="trener@email.cz" autocomplete="off" list="waitlist"><datalist id="waitlist">${rows.filter(r => !isActive(r)).map(r => `<option value="${esc(r.email)}">${esc(r.full_name)}</option>`).join('')}</datalist></label>
     <div class="plans" role="radiogroup" aria-label="Členství">
-      <label class="plan"><input type="radio" name="plan" value="monthly" checked><span>Měsíční</span><b>2 999 Kč</b><span>Odemkne na 1 měsíc. Další platbu přidáš tlačítkem „+1 měsíc“.</span></label>
+      <label class="plan"><input type="radio" name="plan" value="monthly" checked><span>Měsíční</span><b>2 999 Kč</b><span>Odemkne na 1 měsíc. Prodloužení po domluvě s adminem: ${esc(C.CONTACT_EMAIL)}, tel. ${esc(C.CONTACT_PHONE)}.</span></label>
       <label class="plan"><input type="radio" name="plan" value="lifetime"><span>Doživotní</span><b>9 999 Kč</b><span>Jednorázově, přístup napořád.</span></label>
     </div>
     <div class="err" id="uerr" hidden></div>
