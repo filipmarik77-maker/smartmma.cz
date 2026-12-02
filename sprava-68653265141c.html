@@ -82,7 +82,7 @@ function renderLogin(msg) {
   bare(`<div class="authcard" style="margin:30px auto;box-shadow:0 0 0 1px var(--line)"><h1>Přihlášení</h1>
     <form id="lf"><label>E-mail<input id="le" type="email" required autocomplete="email"></label><label>Heslo<input id="lp" type="password" required autocomplete="current-password"></label>
     <div class="err" id="lerr" ${msg ? '' : 'hidden'}>${esc(msg || '')}</div><button class="btn purple">Přihlásit se</button></form>
-    <p class="mute" style="font-size:14px;margin:16px 0 0">Ještě nemáš účet správce? <a href="#" id="toReg">Vytvořit účet</a></p></div>`);
+    <p class="mute" style="font-size:14px;margin:16px 0 0">Nemáš účet? <a href="#" id="toReg">Registrace</a></p></div>`);
   $('toReg').onclick = e => { e.preventDefault(); renderRegister(); };
   $('lf').onsubmit = async e => {
     e.preventDefault();
@@ -93,8 +93,8 @@ function renderLogin(msg) {
 }
 
 function renderRegister() {
-  shell(`<div class="authcard" style="margin:30px auto;box-shadow:0 0 0 1px var(--line)"><h1>Účet správce</h1><p class="mute" style="margin:4px 0 0">Použij e-mail, který je nastavený jako správce.</p>
-    <form id="rf"><label>Jméno<input id="rn" required minlength="2" autocomplete="name" value="SmartMMA admin"></label><label>E-mail<input id="re" type="email" required autocomplete="email"></label><label>Heslo<input id="rp" type="password" required minlength="8" autocomplete="new-password"><span class="mute" style="font-weight:400">Alespoň 8 znaků.</span></label>
+  bare(`<div class="authcard" style="margin:30px auto;box-shadow:0 0 0 1px var(--line)"><h1>Registrace</h1>
+    <form id="rf"><label>Jméno<input id="rn" required minlength="2" autocomplete="name" value="SmartMMA"></label><label>E-mail<input id="re" type="email" required autocomplete="email"></label><label>Heslo<input id="rp" type="password" required minlength="8" autocomplete="new-password"><span class="mute" style="font-weight:400">Alespoň 8 znaků.</span></label>
     <div class="err" id="rerr" hidden></div><button class="btn purple">Vytvořit účet</button></form>
     <p class="mute" style="font-size:14px;margin:16px 0 0"><a href="#" id="toLog">Zpět na přihlášení</a></p></div>`);
   $('toLog').onclick = e => { e.preventDefault(); renderLogin(); };
