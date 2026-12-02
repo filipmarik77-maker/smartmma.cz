@@ -7,5 +7,5 @@ window.APP_CONFIG = {
   // Kontakt a cena, které se trenérům ukážou po registraci a v demu.
   CONTACT_EMAIL: 'filipmarik77@gmail.com',
   CONTACT_PHONE: '777 082 142',
-  PRICE: '2 999 Kč / měsíc'
+  PRICES: [['Měsíčně', '2 999 Kč / měsíc'], ['Doživotně', '9 999 Kč jednorázově']]
 };

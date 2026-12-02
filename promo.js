@@ -43,7 +43,12 @@
     if (C.CONTACT_EMAIL) { const a = el('a', 'glp-c', C.CONTACT_EMAIL); a.href = 'mailto:' + C.CONTACT_EMAIL + '?subject=' + encodeURIComponent('SmartMMA – plná verze pro trenéra') + (opts.email ? '&body=' + encodeURIComponent('Dobrý den, mám zájem o plnou verzi. E-mail mého účtu: ' + opts.email) : ''); row.append(a); }
     if (C.CONTACT_PHONE) { const a = el('a', 'glp-c', C.CONTACT_PHONE); a.href = 'tel:' + C.CONTACT_PHONE.replace(/\s+/g, ''); row.append(a); }
     box.append(row);
-    if (C.PRICE) { const p = el('div', 'glp-price'); p.append(el('span', null, 'Cena')); p.append(el('b', null, C.PRICE)); box.append(p); }
+    const prices = C.PRICES || (C.PRICE ? [['Cena', C.PRICE]] : []);
+    if (prices.length) {
+      const wrap = el('div', 'glp-prices');
+      prices.forEach(([label, value], i) => { const p = el('div', 'glp-price'); p.style.animationDelay = (1.45 + i * 0.15) + 's'; p.append(el('span', null, label)); p.append(el('b', null, value)); wrap.append(p); if (i < prices.length - 1) wrap.append(el('span', 'glp-or', 'nebo')); });
+      box.append(wrap);
+    }
     if (opts.email) { const n = el('div', 'glp-t small', 'Do zprávy napiš e-mail svého účtu: '); n.append(el('b', null, opts.email)); box.append(n); }
     box.append(el('div', 'glp-t small', 'Po domluvě ti na tenhle e-mail odemkneme plnou verzi a založíš si svůj gym.'));
     o.append(flash, burst, glove, box, close);

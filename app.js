@@ -28,7 +28,7 @@ const contactLine = () => C.CONTACT_EMAIL
   : 'Napište nám e-mail';
 
 // ---------- state ----------
-const S = { user: null, profile: null, ownGym: null, memberships: [], mode: null, gymId: null, tab: 'rozvrh', week: 0, openPro: null, notifs: [], showNotifs: false, data: null };
+const S = { user: null, profile: null, ownGym: null, memberships: [], mode: null, gymId: null, tab: 'rozvrh', week: 0, openPro: null, openTopic: null, notifs: [], showNotifs: false, data: null };
 
 // ---------- PUBLIC SCREENS ----------
 function renderLanding() {
@@ -192,7 +192,9 @@ async function loadGymData() {
   ]);
   const ids = sessions.map(s => s.id);
   const attendance = ids.length ? await q(sb.from('attendance').select('session_id,user_id,profiles(full_name)').eq('week_start', week).in('session_id', ids)) : [];
-  S.data = { week, sessions, members, amateur, pro, attendance };
+  let forum = [];
+  try { forum = await q(sb.from('forum_topics').select('*,profiles(full_name),forum_posts(id,body,created_at,author_id,profiles(full_name))').eq('gym_id', g).order('last_activity', { ascending: false })); } catch (e) { console.warn('forum', e); }
+  S.data = { week, sessions, members, amateur, pro, attendance, forum };
 }
 const currentGym = () => S.mode === 'coach' ? S.ownGym : S.memberships.find(m => m.gym_id === S.gymId)?.gyms;
 
@@ -203,10 +205,10 @@ function tabsFor() {
   if (S.mode === 'coach') {
     if (!S.ownGym) return [];
     const pend = (S.data?.members || []).filter(m => m.status === 'pending').length;
-    return [['rozvrh', 'Rozvrh'], ['souteze', 'Soutěže'], ['tym', 'Tým' + (pend ? `<span class="badge">${pend}</span>` : '')], ['gym', 'Můj gym']];
+    return [['rozvrh', 'Rozvrh'], ['souteze', 'Soutěže'], ['forum', 'Fórum'], ['tym', 'Tým' + (pend ? `<span class="badge">${pend}</span>` : '')], ['gym', 'Můj gym']];
   }
   if (S.mode === 'waiting') return [];
-  const t = S.gymId ? [['rozvrh', 'Rozvrh'], ['souteze', 'Soutěže']] : [];
+  const t = S.gymId ? [['rozvrh', 'Rozvrh'], ['souteze', 'Soutěže'], ['forum', 'Fórum']] : [];
   return [...t, ['gymy', 'Gymy'], ['profil', 'Profil']];
 }
 
@@ -234,7 +236,7 @@ async function renderApp(reload = true) {
       ${tabs.length ? `<nav class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>` : ''}
     </div>${S.showNotifs ? renderNotifs() : ''}</header>
     <main class="pad"><div class="wrap" id="view">${renderView()}</div></main>`;
-  const key = [S.mode, S.tab, S.gymId, S.openPro, S.week].join('|');
+  const key = [S.mode, S.tab, S.gymId, S.openPro, S.openTopic, S.week].join('|');
   if (key !== lastViewKey) { lastViewKey = key; const v = document.getElementById('view'); v.classList.add('enter'); clearTimeout(enterT); enterT = setTimeout(() => document.getElementById('view')?.classList.remove('enter'), 1500); }
   bindShell();
 }
@@ -252,6 +254,7 @@ function renderView() {
     case 'gym': return renderGymSettings();
     case 'gymy': return renderGymList();
     case 'profil': return renderProfile();
+    case 'forum': return S.openTopic ? renderTopic() : renderForum();
   }
   return '';
 }
@@ -329,7 +332,7 @@ function amEvent(e) {
   const mine = entries.find(x => x.user_id === S.user.id);
   return `<div class="ev"><div class="evtop"><div class="date"><b>${D.d}</b><span>${D.m}</span></div><div class="grow"><div class="evname">${esc(e.league)}</div><div class="evmeta">${esc(e.place)}${e.event_time ? ' · ' + esc(hhmm(e.event_time)) : ''} · ${esc(D.full)}</div></div>${coach ? `<button class="linkbtn" data-delam="${e.id}">Smazat</button>` : ''}</div>
     <div class="scroll"><table><thead><tr><th>Jméno</th><th>Váha</th><th>Věk. kat.</th><th>Narozen</th><th>Skóre</th>${coach ? '<th></th>' : ''}</tr></thead><tbody>
-    ${entries.length ? entries.map(x => `<tr><td>${esc(x.full_name)}</td><td class="num">${esc(x.weight_class)}</td><td>${esc(x.age_category)}</td><td class="num">${esc(czDate(x.birth_date))}</td><td class="rec">${esc(x.record)}</td>${coach ? `<td><button class="linkbtn" data-delentry="${x.id}" aria-label="Odebrat">×</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="6" class="mute">Zatím nikdo nominován.</td></tr>`}
+    ${entries.length ? entries.map(x => `<tr><td>${esc(x.full_name)}</td><td class="num">${esc(x.weight_class)}</td><td>${esc(x.age_category)}</td><td class="num">${esc(czDate(x.birth_date))}</td><td class="rec">${esc(x.record)}</td>${coach ? `<td><button class="linkbtn danger" data-kickentry="${x.id}">Vyhodit</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="6" class="mute">Zatím nikdo nominován.</td></tr>`}
     </tbody></table></div>
     ${coach ? '' : mine ? `<div class="frow"><span class="pill ok">Jsi zapsaný</span><button class="btn ghost sm" data-delentry="${mine.id}">Odhlásit se</button></div>` : `
       <div class="frow"><button class="btn sm" data-sign="${e.id}">Zapsat se na akci</button></div>
@@ -349,20 +352,46 @@ function proRow(e) {
 function renderPro() {
   const e = S.data.pro.find(p => p.id === S.openPro); if (!e) { S.openPro = null; return renderComps(); }
   const coach = S.mode === 'coach', D = fmtDate(e.event_date);
-  const team = S.data.members.filter(m => m.status === 'accepted').map(m => m.profiles);
+  const team = S.data.members.filter(m => m.status === 'accepted').map(m => ({ id: m.user_id, ...m.profiles })).sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '', 'cs'));
   const bouts = (e.pro_bouts || []).sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at));
   let h = `<button class="back" id="backPro">← Zpět na soutěže</button><div class="head"><div><h2>${esc(e.name)}</h2><div class="mute">${e.place ? esc(e.place) + ' · ' : ''}${esc(D.full)}</div></div>${coach ? `<div class="frow" style="margin:0"><button class="btn ghost" data-delpro="${e.id}">Smazat turnaj</button><button class="btn red" id="addBout">+ Přidat zápas</button></div>` : ''}</div>`;
   if (coach) h += `<form class="card" id="boutForm" hidden><div class="fgrid">
-    <label>Náš zápasník (červený roh)<input id="bRed" required list="teamList" placeholder="Jméno z týmu"><datalist id="teamList">${team.map(p => `<option value="${esc(p?.full_name)}">`).join('')}</datalist></label>
+    <label>Náš zápasník<select id="bFighter" required><option value="">Vyber ze svého týmu…</option>${team.map(p => `<option value="${p.id}">${esc(p.full_name)}</option>`).join('')}</select></label>
     <label>Skóre našeho zápasníka<input id="bRedRec" placeholder="0-0-0"></label>
-    <label>Soupeř (modrý roh)<input id="bBlue" required placeholder="Jméno soupeře"></label>
+    <label>Jméno soupeře<input id="bBlue" required maxlength="80" placeholder="Jméno a příjmení soupeře"></label>
     <label>Skóre soupeře<input id="bBlueRec" placeholder="0-0-0"></label>
     <label>Váhová kategorie<input id="bW" placeholder="např. Lehká -70 kg"></label>
     <label>Pravidla / kola<input id="bRules" value="3 × 5 min, MMA"></label></div>
     <div class="frow"><button class="btn red">Uložit zápas</button><button type="button" class="btn ghost" data-hide="boutForm">Zrušit</button></div></form>`;
-  h += bouts.length ? bouts.map(b => `<div class="bout"><div class="corner r"><div class="nm">${esc(b.red_name)}</div><div class="sm">${esc(b.red_record || '')}</div></div><div class="vs">VS</div><div class="corner b"><div class="nm">${esc(b.blue_name)}</div><div class="sm">${esc(b.blue_record || '')}</div></div>
+  if (coach && !team.length) h += `<div class="card empty">Nejdřív přijmi zápasníky do týmu, pak jim tu můžeš přidat zápas.</div>`;
+  h += bouts.length ? bouts.map(b => `<div class="bout${b.fighter_id && b.fighter_id === S.user.id ? ' mine' : ''}"><div class="corner r"><div class="lbl">Náš zápasník</div><div class="nm">${esc(b.red_name)}</div><div class="sm">${esc(b.red_record || '')}</div></div><div class="vs">VS</div><div class="corner b"><div class="lbl">Soupeř</div><div class="nm">${esc(b.blue_name)}</div><div class="sm">${esc(b.blue_record || '')}</div></div>
     <div class="boutinfo"><span>${esc(b.weight_class || '')}</span><span>${esc(b.rules || '')}</span>${coach ? `<button class="linkbtn" data-delbout="${b.id}">Odebrat</button>` : ''}</div></div>`).join('')
     : `<div class="card empty">${coach ? 'Zatím žádné zápasy. Přidej první tlačítkem nahoře.' : 'Trenér zatím nepřidal žádné zápasy.'}</div>`;
+  return h;
+}
+
+// ---------- FORUM ----------
+const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); if (m < 1) return 'teď'; if (m < 60) return `před ${m} min`; const h = Math.round(m / 60); if (h < 24) return `před ${h} h`; return new Date(d).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }); };
+const canDel = authorId => authorId === S.user.id || S.mode === 'coach';
+const textHtml = t => esc(t).replace(/\n/g, '<br>');
+function renderForum() {
+  const T = S.data.forum || [];
+  let h = `<div class="head"><div><h2>Fórum týmu</h2><div class="mute">Píšou sem jen trenér a přijatí členové gymu. Nikdo jiný to nevidí.</div></div><button class="btn red" id="addTopic">+ Nové téma</button></div>
+  <form class="card" id="topicForm" hidden><label>Nadpis<input id="tTitle" required maxlength="120" placeholder="např. Sobotní sparring, kdo jde?"></label>
+    <label>Zpráva<textarea id="tBody" rows="4" maxlength="4000" placeholder="Napiš, o co jde…"></textarea></label>
+    <div class="frow"><button class="btn red">Zveřejnit</button><button type="button" class="btn ghost" data-hide="topicForm">Zrušit</button></div></form><div class="list">`;
+  h += T.length ? T.map(t => { const n = (t.forum_posts || []).length; return `<div class="topic" data-opentopic="${t.id}" tabindex="0" role="button"><div class="av">${esc(ini(t.profiles?.full_name))}</div><div class="pinfo"><b>${esc(t.title)}</b><span class="mute">${esc(t.profiles?.full_name || '')} · ${ago(t.last_activity)}</span></div><span class="pill">${n} ${plural(n, 'odpověď', 'odpovědi', 'odpovědí')}</span></div>`; }).join('')
+    : '<div class="card empty" style="margin:0">Zatím tu nic není. Založ první téma.</div>';
+  return h + '</div>';
+}
+function renderTopic() {
+  const t = (S.data.forum || []).find(x => x.id === S.openTopic); if (!t) { S.openTopic = null; return renderForum(); }
+  const posts = (t.forum_posts || []).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const msg = (who, at, body, del) => `<div class="post"><div class="av">${esc(ini(who))}</div><div class="pbody"><div class="pmeta"><b>${esc(who || '')}</b><span class="mute">${ago(at)}</span>${del || ''}</div><div class="ptext">${textHtml(body)}</div></div></div>`;
+  let h = `<button class="back" id="backTopic">← Zpět na fórum</button><div class="head"><h2>${esc(t.title)}</h2>${canDel(t.author_id) ? `<button class="btn ghost" data-deltopic="${t.id}">Smazat téma</button>` : ''}</div><div class="thread">`;
+  if (t.body) h += msg(t.profiles?.full_name, t.created_at, t.body);
+  h += posts.map(p => msg(p.profiles?.full_name, p.created_at, p.body, canDel(p.author_id) ? `<button class="linkbtn" data-delpost="${p.id}">Smazat</button>` : '')).join('');
+  h += `</div><form class="card" id="postForm"><label>Odpověď<textarea id="pBody" rows="3" required maxlength="4000" placeholder="Napiš odpověď…"></textarea></label><div class="frow"><button class="btn red">Odeslat</button></div></form>`;
   return h;
 }
 
@@ -374,7 +403,7 @@ function renderTeam() {
   let h = `<div class="head"><div><h2>Žádosti o přijetí</h2><div class="mute">Do gymu se nikdo nedostane bez tvého schválení.</div></div></div><div class="list">`;
   h += pend.length ? pend.map(m => `<div class="person"><div class="av" style="background:var(--red);color:#fff">${esc(ini(m.profiles?.full_name))}</div><div class="pinfo"><b>${esc(m.profiles?.full_name)}</b><span class="mute">${info(m.profiles)}</span></div><button class="btn red sm" data-acc="${m.user_id}">Přijmout</button><button class="btn ghost sm" data-rej="${m.user_id}">Odmítnout</button></div>`).join('') : '<div class="card empty" style="margin:0">Žádné nové žádosti.</div>';
   h += `</div><div class="head" style="margin-top:28px"><h2>Tým (${acc.length})</h2></div><div class="list">`;
-  h += acc.length ? acc.map(m => `<div class="person"><div class="av">${esc(ini(m.profiles?.full_name))}</div><div class="pinfo"><b>${esc(m.profiles?.full_name)}</b><span class="mute">${info(m.profiles)}</span></div><span class="pill">${weekCount(m.user_id)}× tento týden</span><button class="btn ghost sm" data-kick="${m.user_id}">Odebrat</button></div>`).join('') : '<div class="card empty" style="margin:0">Zatím nikdo. Řekni svým zápasníkům, ať si stáhnou aplikaci a najdou tvůj gym v záložce Gymy.</div>';
+  h += acc.length ? acc.map(m => `<div class="person"><div class="av">${esc(ini(m.profiles?.full_name))}</div><div class="pinfo"><b>${esc(m.profiles?.full_name)}</b><span class="mute">${info(m.profiles)}</span></div><span class="pill">${weekCount(m.user_id)}× tento týden</span><button class="btn ghost sm" data-kick="${m.user_id}">Vyhodit z gymu</button></div>`).join('') : '<div class="card empty" style="margin:0">Zatím nikdo. Řekni svým zápasníkům, ať si stáhnou aplikaci a najdou tvůj gym v záložce Gymy.</div>';
   return h + '</div>';
 }
 function renderGymSettings() {
@@ -410,13 +439,13 @@ function renderProfile() {
 
 // ---------- EVENTS ----------
 function bindShell() {
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.openPro = null; S.showNotifs = false; renderApp(false); });
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.openPro = null; S.openTopic = null; S.showNotifs = false; renderApp(false); });
   document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); };
   document.getElementById('bell').onclick = async () => {
     S.showNotifs = !S.showNotifs; renderApp(false);
     if (S.showNotifs && S.notifs.some(n => !n.read)) { await sb.from('notifications').update({ read: true }).eq('user_id', S.user.id).eq('read', false); S.notifs.forEach(n => n.read = true); }
   };
-  const gp = document.getElementById('gymPick'); if (gp) gp.onchange = async () => { S.gymId = gp.value; S.openPro = null; await loadGymData(); renderApp(false); };
+  const gp = document.getElementById('gymPick'); if (gp) gp.onchange = async () => { S.gymId = gp.value; S.openPro = null; S.openTopic = null; await loadGymData(); renderApp(false); };
   bindView();
 }
 const refresh = async () => { await loadGymData(); renderApp(false); };
@@ -434,18 +463,23 @@ function bindView() {
   $('addPro') && ($('addPro').onclick = () => show('proForm'));
   $('addBout') && ($('addBout').onclick = () => show('boutForm'));
   $('backPro') && ($('backPro').onclick = () => { S.openPro = null; renderApp(false); });
+  $('addTopic') && ($('addTopic').onclick = () => { show('topicForm'); $('tTitle').focus(); });
+  $('backTopic') && ($('backTopic').onclick = () => { S.openTopic = null; renderApp(false); });
+  document.querySelectorAll('[data-opentopic]').forEach(el => { const open = () => { S.openTopic = el.dataset.opentopic; renderApp(false); }; el.onclick = open; el.onkeydown = e => { if (e.key === 'Enter') open(); }; });
 
   const submit = (id, fn) => { const f = $(id); if (f) f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button:not([type=button])'); b.disabled = true; try { await fn(f); } catch (er) { fail(er); } finally { if (b.isConnected) b.disabled = false; } }; };
+  submit('topicForm', async () => { const r = await q(sb.from('forum_topics').insert({ gym_id: G(), title: $('tTitle').value.trim(), body: $('tBody').value.trim() }).select('id').single()); S.openTopic = r.id; toast('Téma založeno'); await refresh(); });
+  submit('postForm', async () => { await q(sb.from('forum_posts').insert({ topic_id: S.openTopic, body: $('pBody').value.trim() })); await refresh(); });
   submit('sesForm', async () => { await q(sb.from('sessions').insert({ gym_id: G(), weekday: +$('sDay').value, start_time: $('sTime').value, title: $('sTitle').value.trim() })); toast('Trénink přidán'); await refresh(); });
   submit('amForm', async () => { await q(sb.from('amateur_events').insert({ gym_id: G(), league: $('aLeague').value.trim(), place: $('aPlace').value.trim(), event_date: $('aDate').value, event_time: $('aTime').value || null })); toast('Akce přidána'); await refresh(); });
   submit('proForm', async () => { await q(sb.from('pro_events').insert({ gym_id: G(), name: $('pName').value.trim(), place: $('pPlace').value.trim() || null, event_date: $('pDate').value })); toast('Turnaj přidán'); await refresh(); });
   submit('boutForm', async () => {
     const e = S.data.pro.find(p => p.id === S.openPro);
-    await q(sb.from('pro_bouts').insert({ event_id: S.openPro, red_name: $('bRed').value.trim(), red_record: $('bRedRec').value.trim() || null, blue_name: $('bBlue').value.trim(), blue_record: $('bBlueRec').value.trim() || null, weight_class: $('bW').value.trim() || null, rules: $('bRules').value.trim() || null, position: (e?.pro_bouts || []).length }));
+    await q(sb.from('pro_bouts').insert({ event_id: S.openPro, fighter_id: $('bFighter').value, red_name: $('bFighter').selectedOptions[0].textContent, red_record: $('bRedRec').value.trim() || null, blue_name: $('bBlue').value.trim(), blue_record: $('bBlueRec').value.trim() || null, weight_class: $('bW').value.trim() || null, rules: $('bRules').value.trim() || null, position: (e?.pro_bouts || []).length }));
     toast('Zápas přidán'); await refresh();
   });
-  // auto-fill red record from team profile
-  $('bRed') && ($('bRed').onchange = () => { const p = S.data.members.map(m => m.profiles).find(p => p?.full_name === $('bRed').value); if (p?.record && !$('bRedRec').value) $('bRedRec').value = p.record; });
+  // pre-fill our fighter's record from their profile
+  $('bFighter') && ($('bFighter').onchange = () => { const m = S.data.members.find(m => m.user_id === $('bFighter').value); $('bRedRec').value = m?.profiles?.record || ''; });
   submit('gymForm', async () => {
     const vals = { name: $('gName').value.trim(), city: $('gCity').value.trim() || null, sports: $('gSport').value.trim() || null, color: $('gColor').value };
     const file = $('gLogo').files[0];
@@ -488,13 +522,16 @@ function bindView() {
   const confirmClick = (el, text) => { if (el.dataset.armed) return true; el.dataset.armed = '1'; const o = el.textContent; el.textContent = text; setTimeout(() => { if (el.isConnected) { el.textContent = o; delete el.dataset.armed; } }, 3000); return false; };
   on('[data-delses]', async ev => { if (!confirmClick(ev.currentTarget, 'Opravdu smazat?')) return; await q(sb.from('sessions').delete().eq('id', ev.currentTarget.dataset.delses)); await refresh(); });
   on('[data-delam]', async ev => { if (!confirmClick(ev.currentTarget, 'Opravdu?')) return; await q(sb.from('amateur_events').delete().eq('id', ev.currentTarget.dataset.delam)); await refresh(); });
+  on('[data-deltopic]', async ev => { if (!confirmClick(ev.currentTarget, 'Opravdu smazat celé téma?')) return; await q(sb.from('forum_topics').delete().eq('id', ev.currentTarget.dataset.deltopic)); S.openTopic = null; toast('Téma smazáno'); await refresh(); });
+  on('[data-delpost]', async ev => { if (!confirmClick(ev.currentTarget, 'Smazat?')) return; await q(sb.from('forum_posts').delete().eq('id', ev.currentTarget.dataset.delpost)); await refresh(); });
+  on('[data-kickentry]', async ev => { if (!confirmClick(ev.currentTarget, 'Opravdu vyhodit?')) return; await q(sb.from('amateur_entries').delete().eq('id', ev.currentTarget.dataset.kickentry)); toast('Vyhozen z akce'); await refresh(); });
   on('[data-delentry]', async ev => { await q(sb.from('amateur_entries').delete().eq('id', ev.currentTarget.dataset.delentry)); await refresh(); });
   on('[data-delpro]', async ev => { if (!confirmClick(ev.currentTarget, 'Opravdu smazat turnaj?')) return; await q(sb.from('pro_events').delete().eq('id', ev.currentTarget.dataset.delpro)); S.openPro = null; await refresh(); });
   on('[data-delbout]', async ev => { await q(sb.from('pro_bouts').delete().eq('id', ev.currentTarget.dataset.delbout)); await refresh(); });
   document.querySelectorAll('[data-openpro]').forEach(el => { const open = () => { S.openPro = el.dataset.openpro; renderApp(false); }; el.onclick = open; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }; });
   on('[data-acc]', async ev => { await q(sb.from('memberships').update({ status: 'accepted', decided_at: new Date().toISOString() }).eq('gym_id', G()).eq('user_id', ev.currentTarget.dataset.acc)); toast('Přijato do týmu'); await refresh(); });
   on('[data-rej]', async ev => { await q(sb.from('memberships').update({ status: 'rejected', decided_at: new Date().toISOString() }).eq('gym_id', G()).eq('user_id', ev.currentTarget.dataset.rej)); toast('Žádost odmítnuta'); await refresh(); });
-  on('[data-kick]', async ev => { if (!confirmClick(ev.currentTarget, 'Opravdu odebrat?')) return; await q(sb.from('memberships').delete().eq('gym_id', G()).eq('user_id', ev.currentTarget.dataset.kick)); toast('Odebráno z týmu'); await refresh(); });
+  on('[data-kick]', async ev => { if (!confirmClick(ev.currentTarget, 'Opravdu vyhodit z gymu?')) return; await q(sb.from('memberships').delete().eq('gym_id', G()).eq('user_id', ev.currentTarget.dataset.kick)); toast('Vyhozen z gymu'); await refresh(); });
   on('[data-join]', async ev => { const { error } = await sb.rpc('request_join', { g: ev.currentTarget.dataset.join }); if (error) throw error; toast('Žádost odeslána, trenér dostane upozornění'); await renderApp(); });
   on('[data-leave]', async ev => { if (!confirmClick(ev.currentTarget, 'Opravdu opustit?')) return; await q(sb.from('memberships').delete().eq('gym_id', ev.currentTarget.dataset.leave).eq('user_id', S.user.id)); toast('Opustil jsi gym'); await renderApp(); });
   on('[data-enter]', async ev => { S.gymId = ev.currentTarget.dataset.enter; S.tab = 'rozvrh'; await renderApp(); });
@@ -515,7 +552,7 @@ sb.auth.onAuthStateChange((evt, session) => {
   const was = S.user?.id; S.user = session?.user || null;
   if (evt === 'PASSWORD_RECOVERY') { location.hash = 'nove-heslo'; return; }
   if (!booted) return;
-  if ((S.user?.id) !== was) { allGyms = null; if (!S.user) { Object.assign(S, { profile: null, ownGym: null, memberships: [], gymId: null, tab: 'rozvrh', openPro: null }); history.replaceState(null, '', location.pathname); } route(); }
+  if ((S.user?.id) !== was) { allGyms = null; if (!S.user) { Object.assign(S, { profile: null, ownGym: null, memberships: [], gymId: null, tab: 'rozvrh', openPro: null, openTopic: null }); history.replaceState(null, '', location.pathname); } route(); }
 });
 // refresh notifications every minute
 setInterval(async () => { if (S.user && S.profile && !document.hidden) { try { const before = S.notifs.filter(n => !n.read).length; await loadNotifs(); if (S.notifs.filter(n => !n.read).length !== before) renderApp(false); } catch (e) { } } }, 60000);

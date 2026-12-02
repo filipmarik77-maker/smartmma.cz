@@ -86,7 +86,16 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .bout{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;border-radius:10px;overflow:hidden;margin-top:10px;border:1px solid var(--line)}
 .corner{padding:12px}
 .corner.r{background:var(--redt);border-left:5px solid var(--red)}
-.corner.b{background:var(--bluet);border-right:5px solid var(--blue);text-align:right}
+.corner.b{background:var(--panel);border-right:5px solid var(--line);text-align:right}
+.corner .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+textarea{resize:vertical;line-height:1.45}
+.topic{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:10px;padding:12px;cursor:pointer;flex-wrap:wrap;transition:transform .15s,box-shadow .15s}
+.topic:hover,.topic:focus-visible{transform:translateY(-1px);box-shadow:0 6px 20px rgba(176,38,255,.18)}
+.topic .pinfo{flex:1;min-width:160px}.topic .pinfo b{display:block}
+.thread{display:grid;gap:10px;margin:14px 0}
+.post{display:flex;gap:12px;background:var(--panel);border-radius:10px;padding:12px}
+.pbody{flex:1;min-width:0}.pmeta{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px}.pmeta button{margin-left:auto}
+.ptext{margin-top:4px;overflow-wrap:anywhere}
 .corner .nm{font:800 22px/1.05 "Barlow Condensed",sans-serif}
 .corner .sm{font-size:12px;color:var(--mute)}
 .vs{display:grid;place-items:center;padding:0 10px;font:800 20px "Barlow Condensed",sans-serif;background:var(--panel)}
@@ -94,7 +103,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 form.card,.card{background:var(--panel);border-radius:12px;padding:16px;margin-top:12px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
-input,select{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input,select,textarea{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .frow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .list{display:grid;gap:8px}
 .person{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:10px;padding:10px 12px;flex-wrap:wrap}
@@ -220,12 +229,18 @@ function seed(){
         {red:'Lukáš Horák',redRec:'12-4-1',blue:'soupeř: Marek Bílý',blueRec:'10-5-0',weight:'Střední váha -84 kg',rules:'3 × 5 min, MMA'},
         {red:'Patrik Kováč',redRec:'5-2-0',blue:'soupeř: Roman Hruška',blueRec:'6-1-0',weight:'Polotěžká -93 kg',rules:'3 × 5 min, MMA'}]},
       {id:uid(),gym:'g1',name:'Tatra Cage Series 3',place:'Zimní stadion Poprad',date:'2027-03-20',bouts:[]}
-    ]
+    ],
+    forum:forumSeed()
   };
 }
+function forumSeed(){const h=x=>new Date(Date.now()-x*3600e3).toISOString();return [
+  {id:uid(),gym:'g1',author:ME_COACH,title:'Sobotní sparring: kdo jde?',body:'V sobotu v 10:00 dáváme otevřený sparring. Napište sem, kdo dorazí, ať vím, kolik připravit dvojic.',at:h(30),posts:[
+    {author:'f2',body:'Jdu, beru i chrániče holení navíc.',at:h(28)},{author:'f3',body:'Já taky, ale až od 10:30.',at:h(26)}]},
+  {id:uid(),gym:'g1',author:'f4',title:'Spolujízda na AMMA do Kladna',body:'Jedu autem z Prahy 5, mám 3 volná místa.',at:h(5),posts:[]}]}
 let S;
 try{S=JSON.parse(localStorage.getItem('fightgym-demo-v1'))}catch(e){}
 if(!S||!S.gyms)S=seed();
+if(!S.forum)S.forum=forumSeed();
 const save=()=>{try{localStorage.setItem('fightgym-demo-v1',JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)};
@@ -251,8 +266,8 @@ function renderTop(){
     $('tsub').innerHTML=S.role==='coach'?`<span class="sub">● Demo účet trenéra</span>`:esc(`Přihlášen jako ${S.fighters[ME_F].name} · ${G.city}`)}
   else{$('tlogo').textContent='SM';$('tlogo').style.background='#444';$('tname').textContent='Zatím nejste v žádném gymu';$('tsub').textContent=S.fighters[ME_F].name}
   const tabs=S.role==='coach'
-    ?[['rozvrh','Rozvrh'],['souteze','Soutěže'],['tym',`Tým${pending('g1').length?`<span class="badge">${pending('g1').length}</span>`:''}`],['gym','Můj gym']]
-    :[['rozvrh','Rozvrh'],['souteze','Soutěže'],['gymy','Gymy']];
+    ?[['rozvrh','Rozvrh'],['souteze','Soutěže'],['forum','Fórum'],['tym',`Tým${pending('g1').length?`<span class="badge">${pending('g1').length}</span>`:''}`],['gym','Můj gym']]
+    :[['rozvrh','Rozvrh'],['souteze','Soutěže'],['forum','Fórum'],['gymy','Gymy']];
   if(!tabs.some(t=>t[0]===S.tab))S.tab='rozvrh';
   $('tabs').innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('');
 }
@@ -295,7 +310,7 @@ function renderComps(g){
   h+=am.length?am.map(e=>{const D=fmtDate(e.date);const signed=e.entries.some(x=>x.f===ME_F);
     return `<div class="ev"><div class="evtop"><div class="date"><b>${D.d}</b><span>${D.m}</span></div><div><div class="evname">${esc(e.league)}</div><div class="evmeta">${esc(e.place)} · ${esc(e.time)} · ${esc(D.full)}</div></div></div>
     <div class="scroll"><table><thead><tr><th>Jméno</th><th>Váha</th><th>Věk. kat.</th><th>Nar.</th><th>Skóre</th>${coach?'<th></th>':''}</tr></thead><tbody>
-    ${e.entries.length?e.entries.map((x,i)=>`<tr><td>${esc(x.name)}</td><td class="num">${esc(x.weight)}</td><td>${esc(x.age)}</td><td class="num">${esc(x.birth.split('-').reverse().join('. '))}</td><td class="rec">${esc(x.record)}</td>${coach?`<td><button class="btn ghost sm" data-unam="${e.id}:${i}">×</button></td>`:''}</tr>`).join(''):`<tr><td colspan="6" class="mute">Zatím se nikdo nezapsal.</td></tr>`}</tbody></table></div>
+    ${e.entries.length?e.entries.map((x,i)=>`<tr><td>${esc(x.name)}</td><td class="num">${esc(x.weight)}</td><td>${esc(x.age)}</td><td class="num">${esc(x.birth.split('-').reverse().join('. '))}</td><td class="rec">${esc(x.record)}</td>${coach?`<td><button class="btn ghost sm" data-unam="${e.id}:${i}">Vyhodit</button></td>`:''}</tr>`).join(''):`<tr><td colspan="6" class="mute">Zatím se nikdo nezapsal.</td></tr>`}</tbody></table></div>
     ${!coach?(signed?`<div class="frow"><span class="pill ok">Jste zapsán</span><button class="btn ghost sm" data-out="${e.id}">Odhlásit se</button></div>`:`<div class="frow"><button class="btn sm" data-sign="${e.id}">Zapsat se na akci</button></div>
       <form class="card" data-signform="${e.id}" hidden><div class="fgrid">
       <label>Celé jméno<input name="name" required value="${esc(S.fighters[ME_F].name)}"></label>
@@ -320,17 +335,41 @@ function renderPro(e){
   const coach=S.role==='coach';const D=fmtDate(e.date);const team=(S.members.g1||[]).map(f=>S.fighters[f]);
   let h=`<button class="back" id="backPro">← Zpět na soutěže</button><div class="head"><div><h2>${esc(e.name)}</h2><div class="mute">${esc(e.place)} · ${esc(D.full)}</div></div>${coach?'<button class="btn red" id="addBout">+ Přidat zápas</button>':''}</div>`;
   if(coach)h+=`<form class="card" id="boutForm" hidden><div class="fgrid">
-    <label>Náš zápasník (červený roh)<select id="bRed">${team.map(f=>`<option>${esc(f.name)}</option>`).join('')}</select></label>
-    <label>Soupeř (modrý roh)<input id="bBlue" required placeholder="Jméno soupeře"></label>
+    <label>Náš zápasník<select id="bRed" required><option value="">Vyber ze svého týmu…</option>${team.map(f=>`<option>${esc(f.name)}</option>`).join('')}</select></label>
+    <label>Jméno soupeře<input id="bBlue" required placeholder="Jméno a příjmení soupeře"></label>
     <label>Skóre soupeře<input id="bBlueRec" placeholder="0-0-0"></label>
     <label>Váhová kategorie<input id="bW" required placeholder="např. Lehká -70 kg"></label>
     <label>Pravidla / kola<input id="bRules" value="3 × 5 min, MMA"></label></div>
     <div class="frow"><button class="btn red">Uložit zápas</button><button type="button" class="btn ghost" data-cancel="boutForm">Zrušit</button></div></form>`;
-  h+=e.bouts.length?e.bouts.map((b,i)=>`<div class="bout"><div class="corner r"><div class="nm">${esc(b.red)}</div><div class="sm">${esc(b.redRec||'')}</div></div><div class="vs">VS</div><div class="corner b"><div class="nm">${esc(b.blue.replace(/^soupeř: /,''))}</div><div class="sm">${esc(b.blueRec||'')}</div></div>
+  h+=e.bouts.length?e.bouts.map((b,i)=>`<div class="bout"><div class="corner r"><div class="lbl">Náš zápasník</div><div class="nm">${esc(b.red)}</div><div class="sm">${esc(b.redRec||'')}</div></div><div class="vs">VS</div><div class="corner b"><div class="lbl">Soupeř</div><div class="nm">${esc(b.blue.replace(/^soupeř: /,''))}</div><div class="sm">${esc(b.blueRec||'')}</div></div>
     <div class="boutinfo"><span>${esc(b.weight)}</span><span>${esc(b.rules)}</span>${coach?`<button class="back" style="margin:0;color:var(--red)" data-delbout="${i}">Odebrat</button>`:''}</div></div>`).join('')
     :`<div class="card empty">${coach?'Zatím žádné zápasy. Přidejte první tlačítkem nahoře.':'Trenér zatím nepřidal žádné zápasy.'}</div>`;
   if(!coach)h+='<p class="mute" style="font-size:13px;margin-top:12px">Na profi turnaje zapisuje zápasníky jen trenér.</p>';
   return h;
+}
+
+const me=()=>S.role==='coach'?ME_COACH:ME_F;
+const who=a=>a===ME_COACH?'Trenér · Iron Wolves':(S.fighters[a]?.name||'?');
+const ago=d=>{const m=Math.round((Date.now()-new Date(d))/6e4);if(m<1)return'teď';if(m<60)return`před ${m} min`;const h=Math.round(m/60);if(h<24)return`před ${h} h`;return new Date(d).toLocaleDateString('cs-CZ')};
+const lastAt=t=>t.posts.length?t.posts[t.posts.length-1].at:t.at;
+function renderForum(g){
+  const T=S.forum.filter(t=>t.gym===g).sort((a,b)=>lastAt(b).localeCompare(lastAt(a)));
+  let h=`<div class="head"><div><h2>Fórum týmu</h2><div class="mute">Píšou sem jen trenér a přijatí členové gymu. Nikdo jiný to nevidí.</div></div><button class="btn red" id="addTopic">+ Nové téma</button></div>
+  <form class="card" id="topicForm" hidden><label>Nadpis<input id="tTitle" required maxlength="120" placeholder="např. Sobotní sparring, kdo jde?"></label>
+  <label>Zpráva<textarea id="tBody" rows="4" maxlength="4000" placeholder="Napiš, o co jde…"></textarea></label>
+  <div class="frow"><button class="btn red">Zveřejnit</button><button type="button" class="btn ghost" data-cancel="topicForm">Zrušit</button></div></form><div class="list">`;
+  h+=T.length?T.map(t=>`<div class="topic" data-opentopic="${t.id}" tabindex="0" role="button"><div class="av">${esc(ini(who(t.author)))}</div><div class="pinfo"><b>${esc(t.title)}</b><span class="mute">${esc(who(t.author))} · ${ago(lastAt(t))}</span></div><span class="pill">${t.posts.length} ${t.posts.length===1?'odpověď':t.posts.length>1&&t.posts.length<5?'odpovědi':'odpovědí'}</span></div>`).join('')
+    :'<div class="card empty" style="margin:0">Zatím tu nic není. Založ první téma.</div>';
+  return h+'</div>';
+}
+function renderTopic(g){
+  const t=S.forum.find(x=>x.id===S.topic);if(!t){S.topic=null;return renderForum(g)}
+  const can=a=>a===me()||S.role==='coach';
+  const msg=(a,at,body,del)=>`<div class="post"><div class="av">${esc(ini(who(a)))}</div><div class="pbody"><div class="pmeta"><b>${esc(who(a))}</b><span class="mute">${ago(at)}</span>${del||''}</div><div class="ptext">${esc(body).replace(/\n/g,'<br>')}</div></div></div>`;
+  let h=`<button class="back" id="backTopic">← Zpět na fórum</button><div class="head"><h2>${esc(t.title)}</h2>${can(t.author)?`<button class="btn ghost" data-deltopic="${t.id}">Smazat téma</button>`:''}</div><div class="thread">`;
+  if(t.body)h+=msg(t.author,t.at,t.body);
+  h+=t.posts.map((p,i)=>msg(p.author,p.at,p.body,can(p.author)?`<button class="btn ghost sm" data-delpost="${t.id}:${i}">Smazat</button>`:'')).join('');
+  return h+`</div><form class="card" id="postForm"><label>Odpověď<textarea id="pBody" rows="3" required maxlength="4000" placeholder="Napiš odpověď…"></textarea></label><div class="frow"><button class="btn red">Odeslat</button></div></form>`;
 }
 
 function renderTeam(){
@@ -338,7 +377,7 @@ function renderTeam(){
   let h=`<div class="head"><div><h2>Žádosti o přijetí</h2><div class="mute">Do gymu se nikdo nedostane bez vašeho schválení.</div></div></div><div class="list">`;
   h+=req.length?req.map(r=>{const f=S.fighters[r.f];return `<div class="person"><div class="av" style="background:var(--red);color:#fff">${esc(ini(f.name))}</div><div class="pinfo"><b>${esc(f.name)}</b><span class="mute">${esc(f.weight)} · ${esc(f.age)} · skóre ${esc(f.record)}</span></div><button class="btn red sm" data-acc="${r.id}">Přijmout</button><button class="btn ghost sm" data-rej="${r.id}">Odmítnout</button></div>`}).join(''):'<div class="card empty">Žádné nové žádosti.</div>';
   h+=`</div><div class="head" style="margin-top:28px"><div><h2>Tým (${mem.length})</h2></div></div><div class="list">`;
-  h+=mem.map(id=>{const f=S.fighters[id];const n=S.sessions.filter(x=>x.gym==='g1'&&(S.attend[x.id]||[]).includes(id)).length;return `<div class="person"><div class="av">${esc(ini(f.name))}</div><div class="pinfo"><b>${esc(f.name)}</b><span class="mute">${esc(f.weight)} · ${esc(f.age)} · nar. ${esc(f.birth.split('-').reverse().join('. '))}</span></div><span class="rec">${esc(f.record)}</span><span class="pill">${n}× tento týden</span><button class="btn ghost sm" data-kick="${id}">Odebrat</button></div>`}).join('');
+  h+=mem.map(id=>{const f=S.fighters[id];const n=S.sessions.filter(x=>x.gym==='g1'&&(S.attend[x.id]||[]).includes(id)).length;return `<div class="person"><div class="av">${esc(ini(f.name))}</div><div class="pinfo"><b>${esc(f.name)}</b><span class="mute">${esc(f.weight)} · ${esc(f.age)} · nar. ${esc(f.birth.split('-').reverse().join('. '))}</span></div><span class="rec">${esc(f.record)}</span><span class="pill">${n}× tento týden</span><button class="btn ghost sm" data-kick="${id}">Vyhodit z gymu</button></div>`}).join('');
   return h+'</div>';
 }
 
@@ -370,20 +409,21 @@ function render(){
   if(S.role==='fighter'&&!g&&S.tab!=='gymy')S.tab='gymy',renderTop();
   if(S.tab==='rozvrh')v.innerHTML=renderSchedule(g);
   else if(S.tab==='souteze')v.innerHTML=renderComps(g);
+  else if(S.tab==='forum')v.innerHTML=S.topic?renderTopic(g):renderForum(g);
   else if(S.tab==='tym')v.innerHTML=renderTeam();
   else if(S.tab==='gym')v.innerHTML=renderMyGym();
   else v.innerHTML=renderGyms();
-  const key=[S.role,S.tab,S.open,S.fgym].join('|');if(key!==lastKey){lastKey=key;v.classList.add('enter');clearTimeout(enterT);enterT=setTimeout(()=>v.classList.remove('enter'),1500)}
+  const key=[S.role,S.tab,S.open,S.topic,S.fgym].join('|');if(key!==lastKey){lastKey=key;v.classList.add('enter');clearTimeout(enterT);enterT=setTimeout(()=>v.classList.remove('enter'),1500)}
   save();
 }
 
 const show=id=>{const f=$(id);if(f){f.hidden=false;f.querySelector('input')?.focus()}};
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('button,[data-openpro]');if(!t)return;const d=t.dataset;
-  if(t.id==='rCoach'){S.role='coach';S.open=null;return render()}
-  if(t.id==='rFighter'){S.role='fighter';S.open=null;return render()}
+  const t=ev.target.closest('button,[data-openpro],[data-opentopic]');if(!t)return;const d=t.dataset;
+  if(t.id==='rCoach'){S.role="coach";S.open=null;S.topic=null;return render()}
+  if(t.id==='rFighter'){S.role="fighter";S.open=null;S.topic=null;return render()}
   if(t.id==='reset'){S=seed();toast('Ukázková data obnovena');return render()}
-  if(d.tab){S.tab=d.tab;S.open=null;return render()}
+  if(d.tab){S.tab=d.tab;S.open=null;S.topic=null;return render()}
   if(t.id==='addSes')return show('sesForm');
   if(t.id==='sCancel')return $('sesForm').hidden=true;
   if(d.cancel)return $(d.cancel).hidden=true;
@@ -394,23 +434,30 @@ document.addEventListener('click',ev=>{
   if(d.att){const a=S.attend[d.att]=S.attend[d.att]||[];const i=a.indexOf(ME_F);i<0?a.push(ME_F):a.splice(i,1);toast(i<0?'Trenér uvidí, že dorazíte':'Zrušeno');return render()}
   if(d.sign){const f=document.querySelector(`[data-signform="${d.sign}"]`);f.hidden=false;t.hidden=true;return}
   if(d.out){const e=S.amateur.find(x=>x.id===d.out);e.entries=e.entries.filter(x=>x.f!==ME_F);return render()}
-  if(d.unam){const[id,i]=d.unam.split(':');S.amateur.find(x=>x.id===id).entries.splice(+i,1);return render()}
+  if(d.unam){const[id,i]=d.unam.split(':');S.amateur.find(x=>x.id===id).entries.splice(+i,1);toast('Vyhozen z akce');return render()}
   if(d.openpro){S.open=d.openpro;return render()}
   if(t.id==='backPro'){S.open=null;return render()}
   if(d.delbout){S.pro.find(p=>p.id===S.open).bouts.splice(+d.delbout,1);return render()}
   if(d.acc||d.rej){const r=S.requests.find(x=>x.id===(d.acc||d.rej));r.status=d.acc?'accepted':'rejected';if(d.acc)(S.members[r.gym]=S.members[r.gym]||[]).push(r.f);toast(d.acc?`${S.fighters[r.f].name} je v týmu`:'Žádost odmítnuta');return render()}
-  if(d.kick){S.members.g1=S.members.g1.filter(x=>x!==d.kick);return render()}
+  if(d.kick){if(!t.dataset.armed){t.dataset.armed=1;t.textContent='Opravdu vyhodit?';return}S.members.g1=S.members.g1.filter(x=>x!==d.kick);S.amateur.filter(e=>e.gym==='g1').forEach(e=>e.entries=e.entries.filter(x=>x.f!==d.kick));toast('Vyhozen z gymu');return render()}
+  if(t.id==='addTopic'){show('topicForm');return}
+  if(d.opentopic){S.topic=d.opentopic;return render()}
+  if(t.id==='backTopic'){S.topic=null;return render()}
+  if(d.deltopic){S.forum=S.forum.filter(x=>x.id!==d.deltopic);S.topic=null;toast('Téma smazáno');return render()}
+  if(d.delpost){const[id,i]=d.delpost.split(':');S.forum.find(x=>x.id===id).posts.splice(+i,1);return render()}
   if(d.join){S.requests.push({id:uid(),gym:d.join,f:ME_F,status:'pending'});toast('Žádost odeslána, trenér dostane upozornění');return render()}
   if(d.enter){S.fgym=d.enter;S.tab='rozvrh';return render()}
   if(t.id==='rmLogo'){S.gyms.g1.logo='';return render()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.openpro){S.open=e.target.dataset.openpro;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.openpro){S.open=e.target.dataset.openpro;render()}if(e.key==='Enter'&&e.target.dataset?.opentopic){S.topic=e.target.dataset.opentopic;render()}});
 document.addEventListener('submit',ev=>{
   ev.preventDefault();const f=ev.target;const g=curGym();
   if(f.id==='sesForm'){S.sessions.push({id:uid(),gym:g,day:+$('sDay').value,time:$('sTime').value,title:$('sTitle').value.trim()});toast('Trénink přidán');}
   else if(f.id==='amForm'){S.amateur.push({id:uid(),gym:g,league:$('aLeague').value.trim(),place:$('aPlace').value.trim(),date:$('aDate').value,time:$('aTime').value,entries:[]});}
   else if(f.id==='proForm'){S.pro.push({id:uid(),gym:g,name:$('pName').value.trim(),place:$('pPlace').value.trim(),date:$('pDate').value,bouts:[]});}
   else if(f.id==='boutForm'){const red=$('bRed').value;const rf=Object.values(S.fighters).find(x=>x.name===red);S.pro.find(p=>p.id===S.open).bouts.push({red,redRec:rf?.record||'',blue:$('bBlue').value.trim(),blueRec:$('bBlueRec').value.trim(),weight:$('bW').value.trim(),rules:$('bRules').value.trim()});}
+  else if(f.id==='topicForm'){const id=uid();S.forum.push({id,gym:g,author:me(),title:$('tTitle').value.trim(),body:$('tBody').value.trim(),at:new Date().toISOString(),posts:[]});S.topic=id;toast('Téma založeno');}
+  else if(f.id==='postForm'){const T=S.forum.find(x=>x.id===S.topic);T.posts.push({author:me(),body:$('pBody').value.trim(),at:new Date().toISOString()});T.last=Date.now();}
   else if(f.dataset.signform){const fd=Object.fromEntries(new FormData(f));S.amateur.find(x=>x.id===f.dataset.signform).entries.push({f:ME_F,...fd});toast('Zapsáno na akci');}
   else if(f.id==='gymForm'){const G=S.gyms.g1;G.name=$('gName').value.trim()||G.name;G.city=$('gCity').value.trim();G.sport=$('gSport').value.trim();G.color=$('gColor').value;
     const file=$('gLogo').files[0];

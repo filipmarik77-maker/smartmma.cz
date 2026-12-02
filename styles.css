@@ -69,7 +69,7 @@ a{color:var(--blue)}
 
 /* FORMS + BUTTONS */
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
-input,select{font:16px Inter,sans-serif;padding:10px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input,select,textarea{font:16px Inter,sans-serif;padding:10px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 input:focus,select:focus{outline:2px solid var(--blue);outline-offset:0;border-color:transparent}
 .btn{border:0;border-radius:8px;background:var(--ink);color:var(--bg);font:600 14px Inter,sans-serif;padding:10px 16px;cursor:pointer;min-height:42px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.red{background:var(--red);color:#fff}
@@ -185,3 +185,20 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
 @media(max-width:600px){.gname{font-size:22px}.top{position:static}table{font-size:12px}th,td{padding:5px 4px}.iconbtn .lbl{display:none}}
+
+/* PRO BOUTS: our fighter vs opponent (no corner colours) */
+.corner.b{background:var(--panel);border-right:5px solid var(--line)}
+.corner .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.bout.mine{box-shadow:0 0 0 2px var(--red)}
+
+/* FORUM */
+textarea{resize:vertical;line-height:1.45}
+.topic{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:10px;padding:12px;cursor:pointer;flex-wrap:wrap;transition:transform .15s,box-shadow .15s}
+.topic:hover,.topic:focus-visible{transform:translateY(-1px);box-shadow:0 6px 20px rgba(176,38,255,.18)}
+.thread{display:grid;gap:10px;margin:14px 0}
+.post{display:flex;gap:12px;background:var(--panel);border-radius:10px;padding:12px}
+.pbody{flex:1;min-width:0}
+.pmeta{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px}
+.pmeta .linkbtn{margin-left:auto}
+.ptext{margin-top:4px;overflow-wrap:anywhere}
+.linkbtn.danger{font-weight:700}
