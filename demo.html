@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="cs">
+<html lang="cs" class="gate">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -128,6 +128,11 @@ input,select{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;borde
 .dbrand b{color:#fff;text-shadow:0 0 10px #b026ff}
 body{margin:0}
 
+html.gate body{visibility:hidden}
+.demobar .dwho{opacity:.85;font-size:13px;overflow-wrap:anywhere}
+.demobar .dout{background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:999px;padding:5px 12px;font:600 13px Inter,sans-serif;cursor:pointer}
+.demobar .dout:hover{background:rgba(255,255,255,.15)}
+.demobar [hidden]{display:none}
 .demobar button.cta{border:0;cursor:pointer;font:700 14px Inter,sans-serif}
 .cto{position:fixed;inset:0;z-index:60;background:#0b0b0c;color:#fff;display:grid;place-items:center;padding:24px;overflow:hidden}
 .cto .stripe{position:absolute;left:-10%;right:-10%;top:30%;height:40vh;background:#d7261e;transform:skewY(-6deg) scaleX(0);transform-origin:right;animation:ctoSweep .7s cubic-bezier(.7,0,.2,1) .05s forwards}
@@ -147,7 +152,7 @@ body{margin:0}
 <body>
 
 
-<div class="demobar pad"><div class="wrap"><a href="index.html" class="dbrand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="smg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c84bff"/><stop offset="1" stop-color="#8a00ff"/></linearGradient></defs><path fill="#0b0b0c" stroke="url(#smg)" stroke-width="4" d="M21.2 4h21.6L60 21.2v21.6L42.8 60H21.2L4 42.8V21.2z"/><path fill="none" stroke="#b026ff" stroke-opacity=".35" stroke-width="1.5" d="M23.3 9.5h17.4l13.8 13.8v17.4L40.7 54.5H23.3L9.5 40.7V23.3z"/><rect class="b1" x="18" y="36" width="7" height="12" rx="1.5" fill="#fff"/><rect class="b2" x="28.5" y="29" width="7" height="19" rx="1.5" fill="#fff"/><rect class="b3" x="39" y="23" width="7" height="25" rx="1.5" fill="url(#smg)"/><path class="arr" fill="#c84bff" d="M42.5 12l6.5 8.5h-13z"/></svg><span>Smart<b>MMA</b>.cz</span></a><b>DEMO VERZE</b><span>Vyzkoušej si aplikaci z pohledu trenéra i zápasníka.</span><span class="sp"></span><button class="cta" data-interest="1">Kontakt a cena</button><a href="index.html#registrace-trener">Registrovat se jako trenér</a><a href="index.html">Zpět na úvod</a></div></div>
+<div class="demobar pad"><div class="wrap"><a href="index.html" class="dbrand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="smg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c84bff"/><stop offset="1" stop-color="#8a00ff"/></linearGradient></defs><path fill="#0b0b0c" stroke="url(#smg)" stroke-width="4" d="M21.2 4h21.6L60 21.2v21.6L42.8 60H21.2L4 42.8V21.2z"/><path fill="none" stroke="#b026ff" stroke-opacity=".35" stroke-width="1.5" d="M23.3 9.5h17.4l13.8 13.8v17.4L40.7 54.5H23.3L9.5 40.7V23.3z"/><rect class="b1" x="18" y="36" width="7" height="12" rx="1.5" fill="#fff"/><rect class="b2" x="28.5" y="29" width="7" height="19" rx="1.5" fill="#fff"/><rect class="b3" x="39" y="23" width="7" height="25" rx="1.5" fill="url(#smg)"/><path class="arr" fill="#c84bff" d="M42.5 12l6.5 8.5h-13z"/></svg><span>Smart<b>MMA</b>.cz</span></a><b>DEMO VERZE</b><span>Vyzkoušej si aplikaci z pohledu trenéra i zápasníka.</span><span class="sp"></span><span class="dwho" id="dWho"></span><button class="cta" data-interest="1" id="dWant">Chci plnou verzi</button><a class="cta" id="dFull" href="index.html" hidden>Otevřít plnou verzi</a><button class="dout" id="dOut">Odhlásit</button></div></div>
 <header class="top pad">
   <div class="wrap">
     <div class="toprow">
@@ -417,7 +422,24 @@ render();
 }
 </script>
 <script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="promo.js"></script>
-<script>document.addEventListener('click',e=>{if(e.target.closest('[data-interest]'))window.showGlovePromo({kicker:'Pro trenéry',closeLabel:'Zpět do dema'})});</script>
+<script>
+/* The demo is only for signed-in users: no session -> coach registration. */
+(async()=>{
+  const C=window.APP_CONFIG, D=document.documentElement, toReg=()=>location.replace('index.html#registrace-trener');
+  let sb, me=null;
+  try{sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_KEY);const {data}=await sb.auth.getSession();me=data.session?.user||null;}catch(e){}
+  if(!me) return toReg();
+  D.classList.remove('gate');
+  const $=id=>document.getElementById(id);
+  let email=me.email;
+  try{const {data:p}=await sb.from('profiles').select('email,coach_approved').eq('id',me.id).single();if(p){email=p.email||email;if(p.coach_approved){$('dWant').hidden=true;$('dFull').hidden=false;}}}catch(e){}
+  $('dWho').textContent=email;
+  $('dOut').onclick=async()=>{await sb.auth.signOut();try{sessionStorage.removeItem('smm-intro')}catch(e){}location.replace('index.html');};
+  const promo=k=>window.showGlovePromo({kicker:k,closeLabel:'Zpět do dema',email});
+  document.addEventListener('click',e=>{if(e.target.closest('[data-interest]'))promo('Plná verze pro trenéry')});
+})();
+</script>
 </body>
 </html>

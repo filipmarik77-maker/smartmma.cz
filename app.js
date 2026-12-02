@@ -28,22 +28,28 @@ const contactLine = () => C.CONTACT_EMAIL
   : 'Napište nám e-mail';
 
 // ---------- state ----------
-const S = { user: null, profile: null, ownGym: null, memberships: [], mode: null, gymId: null, tab: 'rozvrh', week: 0, openPro: null, notifs: [], showNotifs: false, data: null, fighterAnyway: false };
+const S = { user: null, profile: null, ownGym: null, memberships: [], mode: null, gymId: null, tab: 'rozvrh', week: 0, openPro: null, notifs: [], showNotifs: false, data: null };
 
 // ---------- PUBLIC SCREENS ----------
 function renderLanding() {
   root.innerHTML = `<div class="landing">
     <div class="lhead"><div class="brand">${WORDMARK}</div><h1>Jsi trenér, nebo zápasník?</h1></div>
     <div class="corners">
-      <button class="corner-btn coach" id="pickCoach"><b>TRENÉR</b><span>Spravuj svůj gym, rozvrh, docházku a soutěže svého týmu.</span><em class="go">Vyzkoušet demo <i aria-hidden="true">→</i></em></button>
+      <button class="corner-btn coach" id="pickCoach"><b>TRENÉR</b><span>Spravuj svůj gym, rozvrh, docházku a soutěže svého týmu.</span><em class="go">Registrovat a vyzkoušet demo <i aria-hidden="true">→</i></em></button>
       <button class="corner-btn fighter" id="pickFighter"><b>ZÁPASNÍK</b><span>Přidej se do svého gymu, hlas se na tréninky a zapisuj se na soutěže. Zdarma.</span><em class="go">Registrovat zdarma <i aria-hidden="true">→</i></em></button>
       <div class="vsbadge" aria-hidden="true">VS</div>
     </div>
     <div class="lfoot"><button class="loginlink" id="goLogin">Už máš účet? Přihlásit se</button></div>
   </div>`;
-  document.getElementById('pickCoach').onclick = e => { e.currentTarget.classList.add('leaving'); setTimeout(playIntro, 250); };
+  document.getElementById('pickCoach').onclick = e => { e.currentTarget.classList.add('leaving'); setTimeout(() => go('registrace-trener'), 300); };
   document.getElementById('pickFighter').onclick = e => { e.currentTarget.classList.add('leaving'); setTimeout(() => go('registrace'), 300); };
   document.getElementById('goLogin').onclick = () => go('prihlaseni');
+}
+
+// Unapproved coach: show the intro once per browser session, then open the demo.
+function toDemo() {
+  let seen = false; try { seen = sessionStorage.getItem('smm-intro') === '1'; sessionStorage.setItem('smm-intro', '1'); } catch (e) {}
+  if (seen) location.replace('demo.html'); else playIntro();
 }
 
 function playIntro() {
@@ -70,7 +76,7 @@ function renderRegister(asCoach) {
   authShell(`<button class="back" id="back">← Zpět</button>
     <span class="tag" style="background:${asCoach ? 'var(--red)' : 'var(--blue)'}">${asCoach ? 'Trenér' : 'Zápasník'}</span>
     <h1>Registrace</h1>
-    <p class="mute" style="margin:6px 0 0">${asCoach ? 'Založ si účet. Jakmile ti odemkneme trenérský přístup, vytvoříš si svůj gym.' : 'Pro zápasníky je aplikace zdarma.'}</p>
+    <p class="mute" style="margin:6px 0 0">${asCoach ? 'Založ si účet a hned tě pustíme do dema, kde si vyzkoušíš celou aplikaci. Plnou verzi ti pak odemkneme na tenhle e-mail.' : 'Pro zápasníky je aplikace zdarma. Po registraci požádáš o přijetí do svého gymu.'}</p>
     <form id="regForm">
       <label>Celé jméno<input id="rName" required autocomplete="name" minlength="3"></label>
       <label>E-mail<input id="rEmail" type="email" required autocomplete="email"></label>
@@ -90,7 +96,6 @@ function renderRegister(asCoach) {
     });
     btn.disabled = false;
     if (error) { err.textContent = czError(error); err.hidden = false; return; }
-    if (asCoach) { try { sessionStorage.setItem('glp-shown', '1'); } catch (e) {} window.showGlovePromo({ kicker: 'Registrace hotová' }); }
     if (!data.session) {
       authShell(`<h1>Zkontroluj e-mail</h1><p>Poslali jsme ti odkaz pro potvrzení účtu. Po kliknutí na odkaz se rovnou přihlásíš.</p><button class="btn" id="back">Zpět na úvod</button>`);
     }
@@ -105,7 +110,7 @@ function renderLogin() {
       <div class="err" id="lErr" hidden></div>
       <button class="btn" id="lBtn">Přihlásit se</button>
     </form>
-    <p class="mute" style="font-size:14px;margin:16px 0 0"><a href="#" id="forgot">Zapomenuté heslo</a> · Nemáš účet? <a href="#registrace">Registrace zápasníka</a></p>`);
+    <p class="mute" style="font-size:14px;margin:16px 0 0"><a href="#" id="forgot">Zapomenuté heslo</a> · Nemáš účet? <a href="#registrace">Registrace zápasníka</a> · <a href="#registrace-trener">Registrace trenéra</a></p>`);
   document.getElementById('logForm').onsubmit = async e => {
     e.preventDefault();
     const btn = document.getElementById('lBtn'), err = document.getElementById('lErr');
@@ -166,7 +171,7 @@ async function loadMe() {
   S.profile = await q(sb.from('profiles').select('*').eq('id', uid).single());
   S.ownGym = S.profile.coach_approved ? await q(sb.from('gyms').select('*').eq('owner_id', uid).maybeSingle()) : null;
   S.memberships = await q(sb.from('memberships').select('gym_id,status,gyms(*)').eq('user_id', uid));
-  S.mode = S.profile.coach_approved ? 'coach' : (S.profile.wants_coach && !S.fighterAnyway ? 'waiting' : 'fighter');
+  S.mode = S.profile.coach_approved ? 'coach' : (S.profile.wants_coach ? 'waiting' : 'fighter');
   if (S.mode === 'coach') S.gymId = S.ownGym?.id || null;
   else {
     const acc = S.memberships.filter(m => m.status === 'accepted').map(m => m.gym_id);
@@ -209,6 +214,7 @@ async function renderApp(reload = true) {
   try {
     if (reload) { await loadMe(); if (S.mode !== 'waiting') await loadGymData(); }
   } catch (e) { fail(e); }
+  if (S.mode === 'waiting') { root.innerHTML = ''; return toDemo(); }
   const tabs = tabsFor();
   if (tabs.length && !tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
   const G = currentGym();
@@ -238,7 +244,6 @@ function renderNotifs() {
 }
 
 function renderView() {
-  if (S.mode === 'waiting') return renderWaiting();
   if (S.mode === 'coach' && !S.ownGym) return renderCreateGym();
   switch (S.tab) {
     case 'rozvrh': return renderSchedule();
@@ -252,12 +257,6 @@ function renderView() {
 }
 
 // ---------- WAITING / CREATE GYM ----------
-function renderWaiting() {
-  return `<div class="card" style="max-width:640px;margin:20px auto;padding:28px">
-    <h2>Trenérský přístup zatím není odemčený</h2>
-    <p>Pokud máš zájem o vlastní gym v aplikaci, kontaktuj nás${C.CONTACT_EMAIL ? ` na <a href="mailto:${esc(C.CONTACT_EMAIL)}">${esc(C.CONTACT_EMAIL)}</a>` : ''}${C.CONTACT_PHONE ? ` nebo na čísle <b>${esc(C.CONTACT_PHONE)}</b>` : ''}. ${C.PRICE ? `Cena je <b>${esc(C.PRICE)}</b>. ` : ''}Uveď e-mail svého účtu: <b>${esc(S.profile.email)}</b>, po domluvě ti přístup odemkneme.</p>
-    <div class="frow"><button class="btn red" id="showPromo">Kontakt a cena</button><a class="btn ghost" href="demo.html">Zpět do dema</a><button class="btn ghost" id="asFighter">Zatím pokračovat jako zápasník</button></div></div>`;
-}
 function renderCreateGym() {
   return `<div style="max-width:720px;margin:10px auto"><h2>Vytvoř svůj gym</h2>
     <p class="mute">Přístup trenéra je odemčený. Jako trenér máš jeden gym, který spravuješ. Zápasníci ho najdou podle názvu a města a požádají o přijetí.</p>
@@ -428,9 +427,6 @@ const show = id => { const f = $(id); if (f) { f.hidden = false; f.querySelector
 
 function bindView() {
   const G = () => S.gymId;
-  $('showPromo') && ($('showPromo').onclick = () => window.showGlovePromo({ kicker: 'Trenérský přístup' }));
-  if ($('showPromo')) { let seen = false; try { seen = sessionStorage.getItem('glp-shown') === '1'; sessionStorage.setItem('glp-shown', '1'); } catch (e) {} if (!seen) window.showGlovePromo({ kicker: 'Vítej, trenére' }); }
-  $('asFighter') && ($('asFighter').onclick = () => { S.fighterAnyway = true; S.tab = 'gymy'; renderApp(); });
   document.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => $(b.dataset.hide).hidden = true);
   document.querySelectorAll('[data-week]').forEach(b => b.onclick = act(async () => { S.week = +b.dataset.week; await refresh(); }));
   $('addSes') && ($('addSes').onclick = () => show('sesForm'));
@@ -519,7 +515,7 @@ sb.auth.onAuthStateChange((evt, session) => {
   const was = S.user?.id; S.user = session?.user || null;
   if (evt === 'PASSWORD_RECOVERY') { location.hash = 'nove-heslo'; return; }
   if (!booted) return;
-  if ((S.user?.id) !== was) { allGyms = null; if (!S.user) { Object.assign(S, { profile: null, ownGym: null, memberships: [], gymId: null, tab: 'rozvrh', openPro: null, fighterAnyway: false }); history.replaceState(null, '', location.pathname); } route(); }
+  if ((S.user?.id) !== was) { allGyms = null; if (!S.user) { Object.assign(S, { profile: null, ownGym: null, memberships: [], gymId: null, tab: 'rozvrh', openPro: null }); history.replaceState(null, '', location.pathname); } route(); }
 });
 // refresh notifications every minute
 setInterval(async () => { if (S.user && S.profile && !document.hidden) { try { const before = S.notifs.filter(n => !n.read).length; await loadNotifs(); if (S.notifs.filter(n => !n.read).length !== before) renderApp(false); } catch (e) { } } }, 60000);

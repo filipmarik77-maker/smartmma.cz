@@ -40,11 +40,12 @@
     box.append(el('h2', 'glp-h', 'Máš zájem o založení vlastního gymu?'));
     box.append(el('div', 'glp-t', 'Kontaktuj nás na:'));
     const row = el('div', 'glp-contacts');
-    if (C.CONTACT_EMAIL) { const a = el('a', 'glp-c', C.CONTACT_EMAIL); a.href = 'mailto:' + C.CONTACT_EMAIL; row.append(a); }
+    if (C.CONTACT_EMAIL) { const a = el('a', 'glp-c', C.CONTACT_EMAIL); a.href = 'mailto:' + C.CONTACT_EMAIL + '?subject=' + encodeURIComponent('SmartMMA – plná verze pro trenéra') + (opts.email ? '&body=' + encodeURIComponent('Dobrý den, mám zájem o plnou verzi. E-mail mého účtu: ' + opts.email) : ''); row.append(a); }
     if (C.CONTACT_PHONE) { const a = el('a', 'glp-c', C.CONTACT_PHONE); a.href = 'tel:' + C.CONTACT_PHONE.replace(/\s+/g, ''); row.append(a); }
     box.append(row);
     if (C.PRICE) { const p = el('div', 'glp-price'); p.append(el('span', null, 'Cena')); p.append(el('b', null, C.PRICE)); box.append(p); }
-    box.append(el('div', 'glp-t small', 'Po domluvě ti trenérský přístup odemkneme a založíš si svůj gym.'));
+    if (opts.email) { const n = el('div', 'glp-t small', 'Do zprávy napiš e-mail svého účtu: '); n.append(el('b', null, opts.email)); box.append(n); }
+    box.append(el('div', 'glp-t small', 'Po domluvě ti na tenhle e-mail odemkneme plnou verzi a založíš si svůj gym.'));
     o.append(flash, burst, glove, box, close);
     const shut = () => { o.classList.add('out'); setTimeout(() => o.remove(), 300); opts.onClose && opts.onClose(); };
     close.onclick = shut;
