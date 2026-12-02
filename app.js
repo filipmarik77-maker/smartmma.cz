@@ -169,9 +169,10 @@ window.addEventListener('hashchange', route);
 async function loadMe() {
   const uid = S.user.id;
   S.profile = await q(sb.from('profiles').select('*').eq('id', uid).single());
-  S.ownGym = S.profile.coach_approved ? await q(sb.from('gyms').select('*').eq('owner_id', uid).maybeSingle()) : null;
+  const active = S.profile.coach_approved && (!S.profile.plan_until || new Date(S.profile.plan_until) > new Date());
+  S.ownGym = active ? await q(sb.from('gyms').select('*').eq('owner_id', uid).maybeSingle()) : null;
   S.memberships = await q(sb.from('memberships').select('gym_id,status,gyms(*)').eq('user_id', uid));
-  S.mode = S.profile.coach_approved ? 'coach' : (S.profile.wants_coach ? 'waiting' : 'fighter');
+  S.mode = active ? 'coach' : (S.profile.wants_coach ? 'waiting' : 'fighter');
   if (S.mode === 'coach') S.gymId = S.ownGym?.id || null;
   else {
     const acc = S.memberships.filter(m => m.status === 'accepted').map(m => m.gym_id);

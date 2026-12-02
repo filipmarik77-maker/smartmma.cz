@@ -19,3 +19,7 @@ Trenér se zaregistruje přes demo („Mám odemčený přístup“). Po domluv�
 ```sql
 update public.profiles set coach_approved = true where email = 'trener@example.com';
 ```
+
+## Admin: odemykání trenérů
+Stránka `admin.html` (jen pro účty v tabulce `app_admins`). Zadej e-mail trenéra, vyber Měsíční (2 999 Kč, +1 měsíc) nebo Doživotní (9 999 Kč). Pod tím je přehled všech trenérů, stav a datum vypršení. Měsíční členství po vypršení automaticky přestane platit.
+Databázové změny: `sql/2026-12-02-forum-admin.sql`.

@@ -481,7 +481,7 @@ render();
   D.classList.remove('gate');
   const $=id=>document.getElementById(id);
   let email=me.email;
-  try{const {data:p}=await sb.from('profiles').select('email,coach_approved').eq('id',me.id).single();if(p){email=p.email||email;if(p.coach_approved){$('dWant').hidden=true;$('dFull').hidden=false;}}}catch(e){}
+  try{const {data:p}=await sb.from('profiles').select('*').eq('id',me.id).single();if(p){email=p.email||email;if(p.coach_approved&&(!p.plan_until||new Date(p.plan_until)>new Date())){$('dWant').hidden=true;$('dFull').hidden=false;}}}catch(e){}
   $('dWho').textContent=email;
   $('dOut').onclick=async()=>{await sb.auth.signOut();try{sessionStorage.removeItem('smm-intro')}catch(e){}location.replace('index.html');};
   const promo=k=>window.showGlovePromo({kicker:k,closeLabel:'Zpět do dema',email});
