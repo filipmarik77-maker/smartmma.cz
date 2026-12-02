@@ -95,7 +95,7 @@ textarea{resize:vertical;line-height:1.45}
 .thread{display:grid;gap:10px;margin:14px 0}
 .post{display:flex;gap:12px;background:var(--panel);border-radius:10px;padding:12px}
 .pbody{flex:1;min-width:0}.pmeta{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px}.pmeta button{margin-left:auto}
-.ptext{margin-top:4px;overflow-wrap:anywhere}
+.ptext{margin-top:4px;overflow-wrap:anywhere}/* forum: coach messages stand out */.ctag{display:inline-block;font:800 11px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,#c84bff,#8a00ff);border-radius:999px;padding:4px 8px;vertical-align:middle;box-shadow:0 0 12px rgba(176,38,255,.45)}.post.bycoach,.topic.bycoach{background:linear-gradient(135deg,rgba(176,38,255,.16),rgba(138,0,255,.06)),var(--panel);box-shadow:inset 4px 0 0 #b026ff,0 0 0 1px rgba(176,38,255,.35)}.post.bycoach .av,.topic.bycoach .av{background:linear-gradient(135deg,#c84bff,#8a00ff);color:#fff;box-shadow:0 0 14px rgba(176,38,255,.5)}.post.bycoach .ptext{font-weight:500}
 .corner .nm{font:800 22px/1.05 "Barlow Condensed",sans-serif}
 .corner .sm{font-size:12px;color:var(--mute)}
 .vs{display:grid;place-items:center;padding:0 10px;font:800 20px "Barlow Condensed",sans-serif;background:var(--panel)}
@@ -349,7 +349,7 @@ function renderPro(e){
 }
 
 const me=()=>S.role==='coach'?ME_COACH:ME_F;
-const who=a=>a===ME_COACH?'Trenér · Iron Wolves':(S.fighters[a]?.name||'?');
+const who=a=>a===ME_COACH?'Tomáš Král':(S.fighters[a]?.name||'?');
 const ago=d=>{const m=Math.round((Date.now()-new Date(d))/6e4);if(m<1)return'teď';if(m<60)return`před ${m} min`;const h=Math.round(m/60);if(h<24)return`před ${h} h`;return new Date(d).toLocaleDateString('cs-CZ')};
 const lastAt=t=>t.posts.length?t.posts[t.posts.length-1].at:t.at;
 function renderForum(g){
@@ -358,14 +358,14 @@ function renderForum(g){
   <form class="card" id="topicForm" hidden><label>Nadpis<input id="tTitle" required maxlength="120" placeholder="např. Sobotní sparring, kdo jde?"></label>
   <label>Zpráva<textarea id="tBody" rows="4" maxlength="4000" placeholder="Napiš, o co jde…"></textarea></label>
   <div class="frow"><button class="btn red">Zveřejnit</button><button type="button" class="btn ghost" data-cancel="topicForm">Zrušit</button></div></form><div class="list">`;
-  h+=T.length?T.map(t=>`<div class="topic" data-opentopic="${t.id}" tabindex="0" role="button"><div class="av">${esc(ini(who(t.author)))}</div><div class="pinfo"><b>${esc(t.title)}</b><span class="mute">${esc(who(t.author))} · ${ago(lastAt(t))}</span></div><span class="pill">${t.posts.length} ${t.posts.length===1?'odpověď':t.posts.length>1&&t.posts.length<5?'odpovědi':'odpovědí'}</span></div>`).join('')
+  h+=T.length?T.map(t=>`<div class="topic${t.author===ME_COACH?' bycoach':''}" data-opentopic="${t.id}" tabindex="0" role="button"><div class="av">${esc(ini(who(t.author)))}</div><div class="pinfo"><b>${esc(t.title)}</b><span class="mute">${esc(who(t.author))} ${t.author===ME_COACH?'<span class="ctag">Trenér</span>':''} · ${ago(lastAt(t))}</span></div><span class="pill">${t.posts.length} ${t.posts.length===1?'odpověď':t.posts.length>1&&t.posts.length<5?'odpovědi':'odpovědí'}</span></div>`).join('')
     :'<div class="card empty" style="margin:0">Zatím tu nic není. Založ první téma.</div>';
   return h+'</div>';
 }
 function renderTopic(g){
   const t=S.forum.find(x=>x.id===S.topic);if(!t){S.topic=null;return renderForum(g)}
   const can=a=>a===me()||S.role==='coach';
-  const msg=(a,at,body,del)=>`<div class="post"><div class="av">${esc(ini(who(a)))}</div><div class="pbody"><div class="pmeta"><b>${esc(who(a))}</b><span class="mute">${ago(at)}</span>${del||''}</div><div class="ptext">${esc(body).replace(/\n/g,'<br>')}</div></div></div>`;
+  const msg=(a,at,body,del)=>`<div class="post${a===ME_COACH?' bycoach':''}"><div class="av">${esc(ini(who(a)))}</div><div class="pbody"><div class="pmeta"><b>${esc(who(a))}</b>${a===ME_COACH?'<span class="ctag">Trenér</span>':''}<span class="mute">${ago(at)}</span>${del||''}</div><div class="ptext">${esc(body).replace(/\n/g,'<br>')}</div></div></div>`;
   let h=`<button class="back" id="backTopic">← Zpět na fórum</button><div class="head"><h2>${esc(t.title)}</h2>${can(t.author)?`<button class="btn ghost" data-deltopic="${t.id}">Smazat téma</button>`:''}</div><div class="thread">`;
   if(t.body)h+=msg(t.author,t.at,t.body);
   h+=t.posts.map((p,i)=>msg(p.author,p.at,p.body,can(p.author)?`<button class="btn ghost sm" data-delpost="${t.id}:${i}">Smazat</button>`:'')).join('');

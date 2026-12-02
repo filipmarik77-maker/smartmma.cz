@@ -373,6 +373,8 @@ function renderPro() {
 
 // ---------- FORUM ----------
 const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); if (m < 1) return 'teď'; if (m < 60) return `před ${m} min`; const h = Math.round(m / 60); if (h < 24) return `před ${h} h`; return new Date(d).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }); };
+const isCoach = authorId => authorId && authorId === currentGym()?.owner_id;
+const coachTag = id => isCoach(id) ? '<span class="ctag">Trenér</span>' : '';
 const canDel = authorId => authorId === S.user.id || S.mode === 'coach';
 const textHtml = t => esc(t).replace(/\n/g, '<br>');
 function renderForum() {
@@ -381,17 +383,17 @@ function renderForum() {
   <form class="card" id="topicForm" hidden><label>Nadpis<input id="tTitle" required maxlength="120" placeholder="např. Sobotní sparring, kdo jde?"></label>
     <label>Zpráva<textarea id="tBody" rows="4" maxlength="4000" placeholder="Napiš, o co jde…"></textarea></label>
     <div class="frow"><button class="btn red">Zveřejnit</button><button type="button" class="btn ghost" data-hide="topicForm">Zrušit</button></div></form><div class="list">`;
-  h += T.length ? T.map(t => { const n = (t.forum_posts || []).length; return `<div class="topic" data-opentopic="${t.id}" tabindex="0" role="button"><div class="av">${esc(ini(t.profiles?.full_name))}</div><div class="pinfo"><b>${esc(t.title)}</b><span class="mute">${esc(t.profiles?.full_name || '')} · ${ago(t.last_activity)}</span></div><span class="pill">${n} ${plural(n, 'odpověď', 'odpovědi', 'odpovědí')}</span></div>`; }).join('')
+  h += T.length ? T.map(t => { const n = (t.forum_posts || []).length; return `<div class="topic${isCoach(t.author_id) ? ' bycoach' : ''}" data-opentopic="${t.id}" tabindex="0" role="button"><div class="av">${esc(ini(t.profiles?.full_name))}</div><div class="pinfo"><b>${esc(t.title)}</b><span class="mute">${esc(t.profiles?.full_name || '')} ${coachTag(t.author_id)} · ${ago(t.last_activity)}</span></div><span class="pill">${n} ${plural(n, 'odpověď', 'odpovědi', 'odpovědí')}</span></div>`; }).join('')
     : '<div class="card empty" style="margin:0">Zatím tu nic není. Založ první téma.</div>';
   return h + '</div>';
 }
 function renderTopic() {
   const t = (S.data.forum || []).find(x => x.id === S.openTopic); if (!t) { S.openTopic = null; return renderForum(); }
   const posts = (t.forum_posts || []).sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const msg = (who, at, body, del) => `<div class="post"><div class="av">${esc(ini(who))}</div><div class="pbody"><div class="pmeta"><b>${esc(who || '')}</b><span class="mute">${ago(at)}</span>${del || ''}</div><div class="ptext">${textHtml(body)}</div></div></div>`;
+  const msg = (who, at, body, del, aid) => `<div class="post${isCoach(aid) ? ' bycoach' : ''}"><div class="av">${esc(ini(who))}</div><div class="pbody"><div class="pmeta"><b>${esc(who || '')}</b>${coachTag(aid)}<span class="mute">${ago(at)}</span>${del || ''}</div><div class="ptext">${textHtml(body)}</div></div></div>`;
   let h = `<button class="back" id="backTopic">← Zpět na fórum</button><div class="head"><h2>${esc(t.title)}</h2>${canDel(t.author_id) ? `<button class="btn ghost" data-deltopic="${t.id}">Smazat téma</button>` : ''}</div><div class="thread">`;
-  if (t.body) h += msg(t.profiles?.full_name, t.created_at, t.body);
-  h += posts.map(p => msg(p.profiles?.full_name, p.created_at, p.body, canDel(p.author_id) ? `<button class="linkbtn" data-delpost="${p.id}">Smazat</button>` : '')).join('');
+  if (t.body) h += msg(t.profiles?.full_name, t.created_at, t.body, '', t.author_id);
+  h += posts.map(p => msg(p.profiles?.full_name, p.created_at, p.body, canDel(p.author_id) ? `<button class="linkbtn" data-delpost="${p.id}">Smazat</button>` : '', p.author_id)).join('');
   h += `</div><form class="card" id="postForm"><label>Odpověď<textarea id="pBody" rows="3" required maxlength="4000" placeholder="Napiš odpověď…"></textarea></label><div class="frow"><button class="btn red">Odeslat</button></div></form>`;
   return h;
 }

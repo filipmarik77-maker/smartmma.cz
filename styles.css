@@ -202,3 +202,9 @@ textarea{resize:vertical;line-height:1.45}
 .pmeta .linkbtn{margin-left:auto}
 .ptext{margin-top:4px;overflow-wrap:anywhere}
 .linkbtn.danger{font-weight:700}
+
+/* forum: coach messages stand out */
+.ctag{display:inline-block;font:800 11px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,#c84bff,#8a00ff);border-radius:999px;padding:4px 8px;vertical-align:middle;box-shadow:0 0 12px rgba(176,38,255,.45)}
+.post.bycoach,.topic.bycoach{background:linear-gradient(135deg,rgba(176,38,255,.16),rgba(138,0,255,.06)),var(--panel);box-shadow:inset 4px 0 0 #b026ff,0 0 0 1px rgba(176,38,255,.35)}
+.post.bycoach .av,.topic.bycoach .av{background:linear-gradient(135deg,#c84bff,#8a00ff);color:#fff;box-shadow:0 0 14px rgba(176,38,255,.5)}
+.post.bycoach .ptext{font-weight:500}
