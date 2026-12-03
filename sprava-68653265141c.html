@@ -118,8 +118,7 @@ function renderMain() {
   <form class="card unlock" id="uf">
     <label>E-mail trenéra<input id="ue" type="email" required placeholder="trener@email.cz" autocomplete="off" list="waitlist"><datalist id="waitlist">${rows.filter(r => !isActive(r)).map(r => `<option value="${esc(r.email)}">${esc(r.full_name)}</option>`).join('')}</datalist></label>
     <div class="plans" role="radiogroup" aria-label="Členství">
-      <label class="plan"><input type="radio" name="plan" value="monthly" checked><span>Měsíční</span><b>2 999 Kč</b><span>Odemkne na 1 měsíc. Prodloužení po domluvě s adminem: ${esc(C.CONTACT_EMAIL)}, tel. ${esc(C.CONTACT_PHONE)}.</span></label>
-      <label class="plan"><input type="radio" name="plan" value="lifetime"><span>Doživotní</span><b>9 999 Kč</b><span>Jednorázově, přístup napořád.</span></label>
+      <label class="plan" style="max-width:340px"><input type="radio" name="plan" value="monthly" checked><span>Měsíční</span><b>2 999 Kč</b><span>Odemkne na 1 měsíc. Prodloužení po domluvě s adminem: ${esc(C.CONTACT_EMAIL)}, tel. ${esc(C.CONTACT_PHONE)}.</span></label>
     </div>
     <div class="err" id="uerr" hidden></div>
     <div><button class="btn purple" id="ub">Odemknout plnou verzi</button></div>
@@ -127,7 +126,6 @@ function renderMain() {
   <div class="stats">
     <div class="stat"><b>${act.length}</b><span>Aktivních trenérů</span></div>
     <div class="stat"><b>${monthly}</b><span>Měsíčních (${(monthly * PRICE.monthly).toLocaleString('cs-CZ')} Kč / měsíc)</span></div>
-    <div class="stat"><b>${life}</b><span>Doživotních (celkem ${(lifeAll * PRICE.lifetime).toLocaleString('cs-CZ')} Kč)</span></div>
     <div class="stat"><b>${waiting}</b><span>Čeká na odemčení</span></div>
   </div>
   <div class="head" style="margin-top:28px"><h2>Trenéři</h2></div>
@@ -142,7 +140,6 @@ function renderMain() {
     <td><span class="pill ${cls}">${txt}</span></td>
     <td class="acts-cell"><div class="acts">
       <button class="btn ghost sm" data-set="monthly" data-email="${esc(r.email)}">+1 měsíc</button>
-      ${r.plan !== 'lifetime' || !r.coach_approved ? `<button class="btn ghost sm" data-set="lifetime" data-email="${esc(r.email)}">Doživotně</button>` : ''}
       ${r.coach_approved ? `<button class="btn ghost sm" style="color:var(--red)" data-set="none" data-email="${esc(r.email)}">Zamknout</button>` : ''}
     </div></td></tr>`; }).join('') : '<tr><td colspan="7" class="mute">Nikdo tu zatím není.</td></tr>'}
   </tbody></table></div>`);
